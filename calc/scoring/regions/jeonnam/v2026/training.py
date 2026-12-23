@@ -1,4 +1,4 @@
-"""Jeonnam 2026 training rules."""
+"""Jeonnam 2026 teacher rules for vice-principal qualification nomination."""
 
 from decimal import Decimal
 from calc.scoring.utils import decimal_value, clamp
@@ -7,6 +7,8 @@ from .catalog import ITEM_BY_CODE
 
 
 from datetime import date
+
+QUALIFICATION_RATE = Decimal("0.025")
 
 DIRECT_VARIANT_SCORES = {'training_research': {'score_3': '3',
                        'score_1_5': '1.5',
@@ -88,7 +90,7 @@ def calculate_record_score(record):
     data = record.input_data or {}
     if record.item_code == "training_qualification":
         raw = clamp(data.get("value"), upper="100")
-        return rounded(clamp(Decimal("9") - (Decimal("100") - raw) * Decimal("0.025"), upper="9"))
+        return rounded(clamp(Decimal("9") - (Decimal("100") - raw) * QUALIFICATION_RATE, upper="9"))
     if record.item_code == "training_job":
         return training_job_record_score(record)
     return rounded(Decimal(DIRECT_VARIANT_SCORES[record.item_code].get(data.get("variant", "default"), "0")))

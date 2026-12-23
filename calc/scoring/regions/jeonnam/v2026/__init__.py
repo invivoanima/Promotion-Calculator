@@ -1,7 +1,7 @@
 """Complete Jeonnam 2026 rule provider, including common bonus policy.
 
-This extraction preserves existing calculations. See the manual audit for
-outstanding rule corrections; moving a rule is not confirmation of its accuracy.
+Selected audited corrections are implemented here. See the manual audit and
+external-review handoff for outstanding eligibility and allocation rules.
 """
 
 from decimal import Decimal
@@ -16,6 +16,8 @@ REGION_CODE = "jeonnam"
 REGIONAL_BONUS_AVAILABLE = True
 VERIFICATION_STATUS = "manual_audited"
 RULE_NOTICE = ""
+SUMMARY_ADJUSTED_ITEMS = {"jeonnam_designated_research"}
+RESEARCH_SCHOOL_COMBINED_MAX = Decimal("1.25")
 RULE_YEAR = CURRENT_RULE_YEAR
 RULE_DATE = "2026. 2. 28."
 ROSTER_DATE = "2026. 3. 31."
@@ -55,6 +57,12 @@ def validate_input(item, cleaned):
 
 def finalize_summary(summary, record_map):
     """Region-owned category limits and cross-category adjustments live here."""
+    items = summary["items"]
+    common = items["common_research_school"]
+    designated = items["jeonnam_designated_research"]
+    items["jeonnam_designated_research"] = rounded(min(
+        designated, max(RESEARCH_SCHOOL_COMBINED_MAX - common, ZERO),
+    ))
     summary["categories"] = {
         category["code"]: rounded(min(
             sum((summary["items"][item["code"]] for item in category["items"]), ZERO),
@@ -73,6 +81,10 @@ def mark_selected_records(records, item_code):
         record.score_weight_percent = None
         record.applied_score = Decimal("0")
         record.display_calculated_score = record.calculated_score
+        record.professional_legacy_unclassified = (
+            item_code == "jeonnam_professional_activity"
+            and (record.input_data or {}).get("variant") == "regular"
+        )
     if item_code == "work_performance":
         weights = (34, 33, 33)
         for index, record in enumerate(selected_work_performance_records(records)):

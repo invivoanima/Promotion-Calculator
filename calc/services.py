@@ -64,6 +64,8 @@ def calculate_item_score_from_records(item_code, records, *, region_code=None):
 def calculate_item_score(user, item_code, portfolio=None, *, region_code=None):
     region = _region_code(region_code=region_code, user=user, portfolio=portfolio)
     rules = get_ruleset(region)
+    if item_code in getattr(rules, "SUMMARY_ADJUSTED_ITEMS", ()):
+        return score_summary(user, portfolio, region_code=region)["items"][item_code]
     return calculate_item_score_from_records(
         item_code, records_for_item(user, rules.ITEM_BY_CODE[item_code], portfolio),
         region_code=region,

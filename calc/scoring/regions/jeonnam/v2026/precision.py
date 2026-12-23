@@ -5,6 +5,8 @@ from calc.scoring.utils import decimal_value
 
 ZERO = Decimal("0")
 SIX_PLACES = Decimal("0.000001")
+FOUR_PLACES = Decimal("0.0001")
+THREE_PLACES = Decimal("0.001")
 
-def rounded(value):
-    return decimal_value(value).quantize(SIX_PLACES, rounding=ROUND_HALF_UP)
+def rounded(value, places=SIX_PLACES):
+    return decimal_value(value).quantize(places, rounding=ROUND_HALF_UP)

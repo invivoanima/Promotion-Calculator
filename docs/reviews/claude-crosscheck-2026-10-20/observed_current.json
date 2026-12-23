@@ -1,0 +1,30 @@
+{
+  "provenance": "2026-10-20 accepted-five implementation; unsaved synthetic records only",
+  "accepted": {
+    "career_15_year_ga": "64.000",
+    "certificates_combined_cap": "0.300000",
+    "school_power_cap": "0.200000",
+    "rural_past_period_using_existing_grade": "0.142800",
+    "youth_early_period": "0.126000",
+    "research_adjusted_item": "0.250000",
+    "nomination_qualification_90": "8.750000"
+  },
+  "deferred_current_behavior_not_expected_regulatory_values": {
+    "qualification_70": "8.250000",
+    "qualification_55": "7.875000",
+    "qualification_empty": "0",
+    "job_one_and_two_courses": [
+      "11.700000",
+      "17.700000"
+    ],
+    "work_only_one_entered_year": "32.300000",
+    "work_top_raw_vs_best_weighted_case": "99.660000",
+    "two_degrees_without_historic_exception": "2.500000",
+    "research_two_undated": "2.500000",
+    "research_2016_special_year": "2.500000",
+    "competition_single_record_quantity_two": "0.500000",
+    "good_lesson_four_in_one_month": "0.320000",
+    "leadership_with_qualification_98": "1.250000",
+    "qualification_six_decimal_precision": "8.753085"
+  }
+}

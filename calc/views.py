@@ -533,7 +533,7 @@ def guest_score_item(request, item_code, record_key=None):
         record_map.get(item_code, []),
         item_code, region_code,
     )
-    item_score = calculate_item_score_from_records(item_code, records, region_code=region_code)
+    item_score = score_summary_from_records(record_map, region_code=region_code)["items"][item_code]
     category = _category_for_region(rules.CATEGORY_BY_CODE[item["category"]], region_code)
     category_items = category["items"]
     index = category_items.index(item)

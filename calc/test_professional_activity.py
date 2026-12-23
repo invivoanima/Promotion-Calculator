@@ -39,6 +39,8 @@ class ProfessionalActivityTests(TestCase):
         # One calendar month plus one day for period records; two units otherwise.
         expected = {
             "regular": "0.010850",
+            "ga": "0.010850", "na": "0.010850", "da": "0.010850",
+            "ra": "0.010850", "ah": "0.010850",
             "student_teacher": "0.032550",
             "youth": "0.005477",
             "hospital": "0.008680",
@@ -68,7 +70,8 @@ class ProfessionalActivityTests(TestCase):
                 migration = importlib.import_module(
                     "calc.migrations.0011_recalculate_professional_activity_scores"
                 )
-                self.assertEqual(migration.record_score(record), Decimal(score))
+                if variant not in {"ga", "na", "da", "ra", "ah"}:
+                    self.assertEqual(migration.record_score(record), Decimal(score))
 
     def test_existing_item_and_total_caps_are_preserved(self):
         for variant in ("regular", "student_teacher", "school_power"):
