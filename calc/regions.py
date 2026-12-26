@@ -20,9 +20,11 @@ REGIONS = [
     {"code": "jeju", "name": "제주특별자치도", "implemented": False},
 ]
 
+from .region_symbols import REGION_SYMBOLS
 from .scoring.registry import ACTIVE_RULE_YEARS, get_ruleset, rules_available
 
 for region in REGIONS:
+    region["symbol"] = REGION_SYMBOLS[region["code"]]
     region["implemented"] = rules_available(region["code"])
     region["rule_year"] = ACTIVE_RULE_YEARS.get(region["code"])
     rules = get_ruleset(region["code"]) if region["implemented"] else None

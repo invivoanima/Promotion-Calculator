@@ -8,8 +8,10 @@ from django.test import TestCase
 from django.urls import reverse
 
 from django.conf import settings
+from django.contrib.staticfiles import finders
 
 from .scoring.regions.jeonnam.v2027.catalog import CATEGORIES, ITEMS, ITEM_BY_CODE
+from .regions import REGIONS
 from .models import (
     ItemStatus,
     KoreanHistoryQualification,
@@ -272,6 +274,15 @@ class FlowTests(TestCase):
         response = self.client.get(reverse("calc:score_item", args=["career_history"]))
         self.assertContains(response, "data-record-form")
         self.assertEqual(self.client.get(reverse("calc:resources")).status_code, 200)
+
+    def test_region_selection_shows_office_symbols_with_sources(self):
+        response = self.client.get(reverse("calc:region_select"))
+        for region in REGIONS:
+            with self.subTest(region=region["code"]):
+                symbol = region["symbol"]
+                self.assertIsNotNone(finders.find(symbol["image"]))
+                self.assertContains(response, f'alt="{symbol["office"]} 심볼"')
+                self.assertContains(response, f'>{symbol["office"]}</a>', count=1)
 
     def test_public_main_actions_point_to_registration_and_calculator(self):
         self.client.logout()

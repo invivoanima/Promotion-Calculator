@@ -21,6 +21,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.text import get_valid_filename
 from django.views.decorators.http import require_POST
 
+from .region_symbols import SYMBOL_SOURCES
 from .regions import (
     REGIONS,
     REGION_BY_CODE,
@@ -398,6 +399,7 @@ def region_select(request):
         "calc/new/region_select.html",
         {
             "regions": REGIONS,
+            "symbol_sources": SYMBOL_SOURCES,
             "profile": profile,
             "selected_region": request.session.get("view_region"),
         },

@@ -1,4 +1,5 @@
 {% extends 'calc/new/base.html' %}
+{% load static %}
 {% block title %}지역 선택 · 승진점수 계산기{% endblock %}
 {% block content %}
   <header class="page-heading centered">
@@ -10,7 +11,7 @@
     {% for region in regions %}
       <article class="region-card {% if not region.implemented %}pending{% endif %} {% if profile.region == region.code %}primary{% endif %}">
         <div class="region-card-top">
-          <span class="region-symbol">{{ region.name|slice:':1' }}</span>
+          <span class="region-symbol"><img src="{% static region.symbol.image %}" alt="{{ region.symbol.office }} 심볼"></span>
           {% if profile.region == region.code %}<span class="badge success">내 지역</span>{% elif selected_region == region.code %}<span class="badge">선택한 지역</span>{% elif region.regional_bonus_available %}<span class="badge">전체 이용 가능</span>{% elif region.implemented %}<span class="badge">선택가산점 제외 이용 가능</span>{% else %}<span class="badge muted">전체 계산 기준 준비 중</span>{% endif %}
         </div>
         <h2>{{ region.name }}</h2>
@@ -31,4 +32,5 @@
       </article>
     {% endfor %}
   </div>
+  <p class="region-symbol-sources">교육청 심볼은 지역을 알아보기 쉽게 표시한 것이며, 이 사이트는 교육청이 운영하거나 보증하지 않습니다. 심볼 출처: {% for symbol in symbol_sources %}<a href="{{ symbol.source_url }}" target="_blank" rel="noopener noreferrer">{{ symbol.office }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
 {% endblock %}
