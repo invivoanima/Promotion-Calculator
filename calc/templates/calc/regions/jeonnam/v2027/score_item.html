@@ -34,7 +34,8 @@
         <section class="records-section">
           <div class="section-heading"><div><span class="eyebrow">{% if is_guest %}임시 계산 목록{% else %}저장된 기록{% endif %}</span><h2>{{ records|length }}개 {% if is_guest %}항목{% else %}기록{% endif %}</h2></div><button class="button small" type="button" data-form-focus>+ {% if is_guest %}계산 항목{% else %}기록{% endif %} 추가</button></div>
           {% if item.code == 'work_performance' %}<p class="score-selection-guide">최근 5개 평정연도 중 점수가 높은 3개가 선택됩니다. 초록색 ‘점수 반영’ 표시가 실제 계산에 사용된 연도입니다.</p>{% endif %}
-          {% if item.code == 'training_job' %}<p class="score-selection-guide">인정 가능한 연수 중 원점수가 가장 높은 1건의 환산점수가 자동 반영됩니다. 최대 2건에는 이수실적 각 6점이 반영되며, 초록색 기록이 최고 성적 선택 항목입니다.</p>{% endif %}
+          {% if item.code == 'training_job' %}<p class="score-selection-guide">인정 가능한 연수 중 원점수가 가장 높은 1건의 환산점수가 자동 반영됩니다. 나머지 중 최대 2건에는 이수실적 각 6점이 반영됩니다. 초록색 기록이 최고 성적으로 선택된 연수이며 이수실적에는 다시 쓰지 않습니다.</p>{% endif %}
+          {% if item.code == 'training_research' %}<p class="score-selection-guide">연구대회는 학년도별로 점수가 가장 높은 1건, 학위는 하나만 반영합니다. 반영하지 않은 기록에는 이유를 표시합니다.</p>{% endif %}
           {% if item.code == 'common_training_credit' %}<p class="score-selection-guide">연도별 0.08점과 전체 0.8점 상한 안에서 실제 반영되는 연수를 초록색으로 표시합니다.</p>{% endif %}
           <div class="record-list">
             {% for record in records %}
@@ -98,6 +99,10 @@
           </section>
         {% endif %}
 
+        {% if item.manual_checks %}
+          <section class="rule-notes" aria-label="매뉴얼 기준 확인 사항"><div class="section-heading"><div><span class="eyebrow">2027 매뉴얼 기준</span><h2>입력 전에 확인해 주세요</h2></div></div><ul>{% for check in item.manual_checks %}<li>{{ check }}</li>{% endfor %}</ul></section>
+        {% endif %}
+
         <section class="form-card" id="record-form">
           <div class="section-heading"><div><span class="eyebrow">{% if editing_record %}입력 수정{% elif is_guest %}새 계산 항목{% else %}새 기록{% endif %}</span><h2>{% if editing_record %}입력값을 고쳐주세요{% elif is_guest %}계산할 내용을 입력하세요{% else %}기록을 추가하세요{% endif %}</h2></div>{% if editing_record %}<a href="{% if is_guest %}{% url 'calc:guest_score_item' item.code %}{% else %}{% url 'calc:score_item' item.code %}{% endif %}">수정 취소</a>{% endif %}</div>
           <form method="post" class="record-form" data-record-form{% if is_guest %} data-guest-state-form{% endif %}>
@@ -120,7 +125,7 @@
                           <table><thead><tr><th>등급</th><th>1인</th><th>2인</th><th>3인</th><th>4인</th></tr></thead><tbody><tr><th>1등급</th><td>1.000</td><td>0.700</td><td>0.500</td><td>0.300</td></tr><tr><th>2등급</th><td>0.750</td><td>0.525</td><td>0.375</td><td>0.225</td></tr><tr><th>3등급</th><td>0.500</td><td>0.350</td><td>0.250</td><td>0.150</td></tr></tbody></table>
                         </div>
                       </div>
-                      <div class="degree-score-guide"><strong>학위취득실적</strong><span>박사: 직무 관련 3점 / 그 밖의 학위 1.5점</span><span>석사: 직무 관련 1.5점 / 그 밖의 학위 1점</span></div>
+                      <div class="degree-score-guide"><strong>학위취득실적</strong><span>박사: 직무 관련 3점 / 그 밖의 학위 1.5점</span><span>석사: 직무 관련 1.5점 / 그 밖의 학위 1점</span><span>2005년 1학기까지 입학한 석사는 2개까지 합산</span></div>
                     </section>
                   {% endif %}
                 </div>

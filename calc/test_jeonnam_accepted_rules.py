@@ -29,11 +29,19 @@ def research_records():
     }
 
 
-use_2026_rules = patch.dict(ACTIVE_RULE_YEARS, {"jeonnam": 2026})
+class Use2026RulesMixin:
+    """Run against 2026 rules without leaving them in the shared ruleset cache."""
+
+    def setUp(self):
+        patcher = patch.dict(ACTIVE_RULE_YEARS, {"jeonnam": 2026})
+        patcher.start()
+        get_ruleset.cache_clear()
+        self.addCleanup(get_ruleset.cache_clear)
+        self.addCleanup(patcher.stop)
+        super().setUp()
 
 
-@use_2026_rules
-class AcceptedJeonnamRulesTests(SimpleTestCase):
+class AcceptedJeonnamRulesTests(Use2026RulesMixin, SimpleTestCase):
     def test_all_six_career_grades_receive_full_period_scores(self):
         for variant, start, expected in [
             ("base_ga", date(2011, 3, 1), "64"), ("base_na", date(2011, 3, 1), "60"),
@@ -104,9 +112,9 @@ class AcceptedJeonnamRulesTests(SimpleTestCase):
         self.assertEqual(score_summary_from_records({}, region_code="jeonnam")["total"], 0)
 
 
-@use_2026_rules
-class AcceptedJeonnamPageTests(TestCase):
+class AcceptedJeonnamPageTests(Use2026RulesMixin, TestCase):
     def setUp(self):
+        super().setUp()
         self.user = User.objects.create_user(username="accepted-rules")
         Profile.objects.create(user=self.user, primary_region="jeonnam", area="jeonnam")
         self.portfolio = RegionPortfolio.objects.create(user=self.user, region="jeonnam")

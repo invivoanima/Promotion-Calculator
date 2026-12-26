@@ -134,6 +134,132 @@ class Jeonnam2027RulesTests(SimpleTestCase):
                 self.assertEqual(summary["items"][code], Decimal(expected))
 
 
+class Jeonnam2027ManualReviewTests(SimpleTestCase):
+    """Corrections from comparing the calculator with the 2027 manual."""
+
+    def test_scored_course_is_not_counted_as_completion(self):
+        # Manual pages 27, 35 and 65-66.
+        code = "training_job"
+        courses = [record(code, event=date(2020 + index, 5, 1), value=value, extra_value="60")
+                   for index, value in enumerate(["96", "92", "88", "80"])]
+        for count, expected in [(1, "6"), (2, "12"), (3, "18"), (4, "18")]:
+            with self.subTest(count=count):
+                self.assertEqual(item_score(code, courses[:count]), Decimal(expected))
+        marked = mark_selected_records(courses, code, region_code="jeonnam")
+        self.assertEqual([entry.is_score_selected for entry in marked], [True, False, False, False])
+        self.assertEqual([entry.is_completion_selected for entry in marked], [False, True, True, False])
+
+    def test_one_degree_counts_except_two_early_masters(self):
+        # Manual pages 32-33.
+        code = "training_research"
+        cases = [
+            (["score_1_5", "score_1"], "1.5"), (["score_1_5", "score_1_5", "score_3"], "3"),
+            (["early_master_1_5", "early_master_1"], "2.5"), (["early_master_1_5", "early_master_1_5"], "3"),
+            (["early_master_1", "early_master_1", "early_master_1"], "2"),
+            (["early_master_1_5", "score_1_5"], "1.5"), (["early_master_1", "early_master_1", "score_3"], "3"),
+        ]
+        for variants, expected in cases:
+            with self.subTest(variants=variants):
+                self.assertEqual(item_score(code, [record(code, variant) for variant in variants]), Decimal(expected))
+
+    def test_best_award_per_school_year(self):
+        # Manual pages 31 and 33.
+        code = "training_research"
+        cases = [
+            (date(2025, 5, 1), date(2026, 2, 28), "1.5"), (date(2025, 5, 1), date(2026, 3, 1), "2.25"),
+            (date(2016, 1, 1), date(2017, 2, 28), "1.5"), (date(2016, 1, 1), date(2017, 3, 1), "2.25"),
+            (date(2015, 1, 1), date(2015, 12, 31), "1.5"), (date(2015, 12, 31), date(2016, 1, 1), "2.25"),
+            (None, None, "1.5"), (None, date(2025, 5, 1), "2.25"),
+        ]
+        for first, second, expected in cases:
+            with self.subTest(first=first, second=second):
+                awards = [record(code, "research_1_5", event=first), record(code, "research_0_75", event=second)]
+                self.assertEqual(item_score(code, awards), Decimal(expected))
+        same_year = [record(code, "research_0_75", event=date(2025, 5, 1)), record(code, "research_1_5", event=date(2025, 6, 1))]
+        same_year = mark_selected_records(same_year, code, region_code="jeonnam")
+        self.assertIn("같은 학년도", same_year[0].rule_notice)
+        self.assertEqual(same_year[1].rule_notice, "")
+        self.assertIn("입상일", notice(record(code, "research_1_5")))
+        self.assertEqual(notice(record(code, "score_3")), "")
+
+    def test_award_form_requires_date_but_degree_does_not(self):
+        item = get_ruleset("jeonnam").ITEM_BY_CODE["training_research"]
+        for variant, day, valid in [("research_1", "", False), ("research_1", "2025-05-01", True), ("score_1", "", True)]:
+            with self.subTest(variant=variant, day=day):
+                form = ScoreRecordInputForm(item, data={"label": "실적", "variant": variant, "event_date": day})
+                self.assertEqual(form.is_valid(), valid, form.errors)
+
+    def test_periods_stop_at_the_assessment_date(self):
+        cases = [
+            ("career_history", "base_ga"), ("common_research_school", ""), ("common_foreign_institution", ""),
+            ("jeonnam_island_remote", "remote_ra"), ("jeonnam_leadership", "leadership_base"),
+            ("jeonnam_designated_research", "superintendent"), ("jeonnam_professional_activity", "ga"),
+            ("jeonnam_residence", "solo"), (RURAL, "rural_2026_1"),
+        ]
+        for code, variant in cases:
+            with self.subTest(code=code):
+                within = record(code, variant, *YEAR_2026)
+                beyond = record(code, variant, date(2026, 3, 1), date(2029, 2, 28))
+                after = record(code, variant, date(2027, 3, 1), date(2027, 3, 31))
+                self.assertGreater(item_score(code, [within]), 0)
+                self.assertEqual(item_score(code, [beyond]), item_score(code, [within]))
+                self.assertEqual(item_score(code, [after]), 0)
+                self.assertEqual(notice(within), "")
+                self.assertIn("2027.2.28.", notice(beyond))
+
+    def test_future_career_does_not_reach_the_full_score(self):
+        saved = record("career_history", "base_ga", date(2013, 3, 1), date(2028, 2, 29))
+        self.assertEqual(item_score("career_history", [saved]), Decimal("59.724"))
+
+    def test_dated_achievements_stop_at_the_assessment_date(self):
+        cases = [("jeonnam_good_lesson", "school"), ("jeonnam_professional_activity", "certificate_1"),
+                 ("training_research", "research_1")]
+        for code, variant in cases:
+            with self.subTest(code=code):
+                self.assertGreater(item_score(code, [record(code, variant, event=date(2027, 2, 28))]), 0)
+                late = record(code, variant, event=date(2027, 3, 1))
+                self.assertEqual(item_score(code, [late]), 0)
+                self.assertIn("2027.2.28.", notice(late))
+        lesson = "jeonnam_good_lesson"
+        self.assertEqual(item_score(lesson, [record(lesson, "school", event=date(2012, 5, 31))]), 0)
+        self.assertEqual(item_score(lesson, [record(lesson, "school", event=date(2012, 6, 1))]), Decimal("0.06"))
+
+    def test_yearly_achievements_use_recognized_years(self):
+        for code, first, data in [("common_training_credit", 1998, {"value": "2"}), ("common_school_violence", 2013, {})]:
+            for year, counted in [(first - 1, False), (first, True), (2026, True), (2027, False)]:
+                with self.subTest(code=code, year=year):
+                    saved = record(code, year=str(year), **data)
+                    self.assertEqual(item_score(code, [saved]) > 0, counted)
+                    self.assertEqual(notice(saved) == "", counted)
+
+    def test_recognized_start_dates(self):
+        # Manual pages 39 and 44.
+        for code, variant, start, month in [
+            ("jeonnam_designated_research", "district", date(2002, 3, 1), "0.0139"),
+            ("jeonnam_designated_research", "superintendent", date(1973, 1, 1), "0.0167"),
+            ("jeonnam_residence", "solo", date(2012, 6, 1), "0.0016"),
+            ("jeonnam_residence", "family", date(2012, 6, 1), "0.0025"),
+        ]:
+            with self.subTest(code=code, variant=variant):
+                early = record(code, variant, start.replace(year=start.year - 2), start.replace(day=28))
+                exact = record(code, variant, start, start.replace(day=28))
+                self.assertEqual(item_score(code, [early]), item_score(code, [exact]))
+                month_long = record(code, variant, start, date(start.year, start.month, 30 if start.month == 6 else 31))
+                self.assertEqual(item_score(code, [month_long]), Decimal(month))
+                self.assertIn("인정 기간이 아니어서", notice(early))
+
+    def test_class_award_and_it_certificate_count_once_each(self):
+        # Manual pages 12 and 40.
+        code = "jeonnam_professional_activity"
+        for variant in ("class_award", "it_certificate"):
+            with self.subTest(variant=variant):
+                saved = [record(code, variant), record(code, variant)]
+                self.assertEqual(item_score(code, saved), Decimal("0.25"))
+                saved = mark_selected_records(saved, code, region_code="jeonnam")
+                self.assertEqual(saved[0].rule_notice, "")
+                self.assertIn("1회만", saved[1].rule_notice)
+
+
 class Jeonnam2027PageTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="jeonnam-2027")
@@ -164,6 +290,30 @@ class Jeonnam2027PageTests(TestCase):
         self.assertEqual(response.context["item_score"], Decimal("1"))
         self.assertContains(response, 'data-guest-local-key="promotionCalculator.guestRecords.v1.jeonnam.2027"')
         self.assertContains(response, "promotionCalculator.guestRecords.v1.jeonnam.2026")
+
+    def test_manual_checks_are_shown_to_members_and_guests(self):
+        self.client.force_login(self.user)
+        expected = {
+            "career_history": "합쳐 15년", "work_performance": "87.5점", "training_qualification": "넷째 자리",
+            "training_research": "2005년 1학기까지 입학", "jeonnam_professional_activity": "80% 이상",
+            "jeonnam_good_lesson": "1개월 이내에 1회",
+        }
+        for code, text in expected.items():
+            for route, client in (("calc:score_item", self.client), ("calc:guest_score_item", self.client_class())):
+                with self.subTest(code=code, route=route):
+                    response = client.get(reverse(route, args=[code]))
+                    self.assertContains(response, "입력 전에 확인해 주세요")
+                    self.assertContains(response, text)
+        self.assertNotContains(self.client.get(reverse("calc:score_item", args=[RURAL])), "입력 전에 확인해 주세요")
+
+    def test_member_sees_why_an_award_is_not_counted(self):
+        self.client.force_login(self.user)
+        url = reverse("calc:score_item", args=["training_research"])
+        for label, variant in [("작은 대회", "research_0_75"), ("큰 대회", "research_1_5")]:
+            self.assertRedirects(self.client.post(url, {"label": label, "variant": variant, "event_date": "2025-05-01"}), url)
+        response = self.client.get(url)
+        self.assertEqual(response.context["item_score"], Decimal("1.5"))
+        self.assertContains(response, "같은 학년도의 연구대회 입상실적은", count=1)
 
     def test_reference_pages_show_2027_dates_and_manual(self):
         self.client.force_login(self.user)

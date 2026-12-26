@@ -1,7 +1,8 @@
 """Jeonnam 2027 career rules."""
 
 from decimal import Decimal
-from calc.scoring.utils import period_score as _period_score, period_months_days
+from calc.scoring.utils import period_months_days
+from .periods import ASSESSMENT_DATE, assessed_period_score
 from .precision import ZERO, FOUR_PLACES, THREE_PLACES, rounded
 
 
@@ -24,14 +25,17 @@ GRADE_LIMITS = {
 
 def calculate_record_score(record):
     rates = CAREER_RATES.get((record.input_data or {}).get("variant", "default"))
-    return rounded(_period_score(record, rates), FOUR_PLACES) if rates else ZERO
+    return rounded(assessed_period_score(record, rates), FOUR_PLACES) if rates else ZERO
 
 
 def career_grade_score(records, variant):
     """Score manually recognized periods of one grade; do not infer eligibility."""
     selected = [record for record in records if record.input_data.get("variant") == variant]
     limit_months, maximum = GRADE_LIMITS[variant]
-    periods = [period_months_days(record.start_date, record.end_date) for record in selected]
+    periods = [
+        period_months_days(record.start_date, min(record.end_date, ASSESSMENT_DATE))
+        for record in selected if record.start_date and record.end_date
+    ]
     months = sum(months for months, _ in periods)
     days = sum(days for _, days in periods)
     if months + days // 30 >= limit_months:

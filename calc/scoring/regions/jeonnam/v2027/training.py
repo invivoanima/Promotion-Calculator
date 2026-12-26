@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 from calc.scoring.utils import decimal_value, clamp
+from .periods import event_notice, is_after_assessment
 from .precision import ZERO, rounded
 from .catalog import ITEM_BY_CODE, JOB_TRAINING_START, JOB_TRAINING_END
 
@@ -13,6 +14,8 @@ QUALIFICATION_RATE = Decimal("0.025")
 DIRECT_VARIANT_SCORES = {'training_research': {'score_3': '3',
                        'score_1_5': '1.5',
                        'score_1': '1',
+                       'early_master_1_5': '1.5',
+                       'early_master_1': '1',
                        'research_1_5': '1.5',
                        'research_1_25': '1.25',
                        'research_1_05': '1.05',
@@ -39,6 +42,10 @@ DIRECT_VARIANT_SCORES = {'training_research': {'score_3': '3',
                        'score_0_25': '0.25',
                        'score_0_225': '0.225',
                        'score_0_15': '0.15'}}
+
+
+EARLY_MASTER_VARIANTS = {"early_master_1_5", "early_master_1"}
+DEGREE_VARIANTS = {"score_3", "score_1_5", "score_1"} | EARLY_MASTER_VARIANTS
 
 
 def converted_training_score(raw_score):
@@ -84,7 +91,7 @@ def eligible_training_job_records(records):
 
 
 def selected_training_job_records(records):
-    """Return up to two recognized courses, highest raw score first."""
+    """Return one scored course, then up to two other courses for completion credit."""
     return sorted(
         eligible_training_job_records(records),
         key=lambda record: (
@@ -93,7 +100,66 @@ def selected_training_job_records(records):
             getattr(record, "id", None) or 0,
         ),
         reverse=True,
-    )[:2]
+    )[:3]
+
+
+def competition_school_year(day):
+    """Return the school year of an award; it was the calendar year until 2015."""
+    if day.year <= 2015:
+        return day.year
+    if day <= date(2017, 2, 28):
+        return 2016
+    return day.year if day.month >= 3 else day.year - 1
+
+
+def selected_research_records(records):
+    """Return the best award per school year and the recognized degree records.
+
+    Awards without a date cannot be placed in a school year, so only the best
+    one of them counts until the user enters the date.
+    """
+    awards, degrees = {}, []
+    for record in records:
+        if not record.calculated_score:
+            continue
+        if (record.input_data or {}).get("variant") in DEGREE_VARIANTS:
+            degrees.append(record)
+            continue
+        year = competition_school_year(record.event_date) if record.event_date else None
+        if year not in awards or record.calculated_score > awards[year].calculated_score:
+            awards[year] = record
+    degrees.sort(key=lambda record: record.calculated_score, reverse=True)
+    early_masters = [
+        record for record in degrees if record.input_data.get("variant") in EARLY_MASTER_VARIANTS
+    ][:2]
+    best_degree = degrees[:1]
+    if sum((record.calculated_score for record in early_masters), ZERO) > sum(
+        (record.calculated_score for record in best_degree), ZERO
+    ):
+        best_degree = early_masters
+    return list(awards.values()) + best_degree
+
+
+def research_notices(records):
+    """Pair each research record needing attention with its explanation."""
+    records = list(records)
+    selected = {id(record) for record in selected_research_records(records)}
+    notices = []
+    for record in records:
+        is_degree = (record.input_data or {}).get("variant") in DEGREE_VARIANTS
+        message = event_notice(record)
+        if not message and record.calculated_score and id(record) not in selected:
+            if is_degree:
+                message = "학위는 하나만 평정하므로 점수가 더 높은 학위만 반영했습니다."
+            elif record.event_date:
+                message = "같은 학년도의 연구대회 입상실적은 점수가 가장 높은 1건만 반영합니다."
+            else:
+                message = "입상일이 없는 연구대회 실적은 그중 1건만 반영합니다. 수정에서 입상일을 입력해주세요."
+        elif not message and record.calculated_score and not is_degree and not record.event_date:
+            message = "같은 학년도의 다른 입상실적과 겹치는지 확인할 수 있도록 수정에서 입상일을 입력해주세요."
+        if message:
+            notices.append((record, message))
+    return notices
 
 
 def calculate_record_score(record):
@@ -103,6 +169,8 @@ def calculate_record_score(record):
         return rounded(clamp(Decimal("9") - (Decimal("100") - raw) * QUALIFICATION_RATE, upper="9"))
     if record.item_code == "training_job":
         return training_job_record_score(record)
+    if is_after_assessment(record.event_date):
+        return ZERO
     return rounded(Decimal(DIRECT_VARIANT_SCORES[record.item_code].get(data.get("variant", "default"), "0")))
 
 
@@ -111,10 +179,11 @@ def calculate_item_score(item_code, records):
         return rounded(max((record.calculated_score for record in records), default=ZERO))
     if item_code == "training_job":
         selected = selected_training_job_records(records)
-        completion_points = Decimal("6") * len(selected)
-        score_points = training_job_record_score(selected[0]) if selected else ZERO
-        return rounded(min(completion_points + score_points, Decimal("18")))
-    return rounded(min(sum((record.calculated_score for record in records), ZERO), ITEM_BY_CODE[item_code]["max_score"]))
+        if not selected:
+            return ZERO
+        # The scored course is not counted again as a completion (manual pp. 27, 35, 65-66).
+        return rounded(training_job_record_score(selected[0]) + Decimal("6") * (len(selected) - 1))
+    return rounded(min(sum((record.calculated_score for record in selected_research_records(records)), ZERO), ITEM_BY_CODE[item_code]["max_score"]))
 
 
 def validate_input(item, cleaned):
@@ -126,4 +195,8 @@ def validate_input(item, cleaned):
             errors.append(("event_date", "2027년 평정에서는 2017.3.1.부터 2027.2.28.까지 수료한 연수만 인정됩니다."))
         if hours is not None and hours < 60:
             errors.append(("extra_value", "60시간 이상 직무연수만 인정됩니다."))
+    if item["code"] == "training_research":
+        variant = cleaned.get("variant")
+        if variant and variant not in DEGREE_VARIANTS and not cleaned.get("event_date"):
+            errors.append(("event_date", "연구대회는 학년도별로 1건만 반영하므로 입상일을 입력해주세요."))
     return errors

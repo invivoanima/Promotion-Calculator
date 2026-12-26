@@ -129,9 +129,10 @@ class CalculationTests(TestCase):
         self.assertEqual(highest.calculated_score, Decimal("5.700000"))
         self.assertEqual(second.calculated_score, Decimal("5.400000"))
         self.assertEqual(selected_training_job_records(records), [highest, second])
+        # The highest course is scored; only the other one adds six completion points.
         self.assertEqual(
             calculate_item_score(self.user, "training_job", self.portfolio),
-            Decimal("17.700000"),
+            Decimal("11.700000"),
         )
 
     def test_research_scores_cover_all_pdf_table_values(self):
@@ -388,7 +389,7 @@ class FlowTests(TestCase):
 
         response = self.client.get(item_url)
         self.assertContains(response, "최고 성적 반영", count=1)
-        self.assertContains(response, "이수실적 반영 · 6점", count=2)
+        self.assertContains(response, "이수실적 반영 · 6점", count=1)
         self.assertContains(response, "5.7000")
         self.assertContains(response, "최근 10년 이내")
 

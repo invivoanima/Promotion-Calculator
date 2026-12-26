@@ -154,7 +154,7 @@ h1, h2, h3, p { margin-top: 0; }h1 { letter-spacing: -.045em; line-height: 1.18;
 @media (max-width: 1100px) {
   .score-card-grid { grid-template-columns: repeat(3, 1fr); }
   .region-grid { grid-template-columns: repeat(2, 1fr); }
-  .item-layout { grid-template-columns: 1fr; gap: 20px; }.item-sidebar { position: static; }.item-sidebar nav { display: flex; overflow-x: auto; padding-bottom: 8px; }.item-sidebar nav a { min-width: 170px; }
+  .item-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }.item-sidebar { position: static; }.item-sidebar nav { display: flex; overflow-x: auto; padding-bottom: 8px; }.item-sidebar nav a { min-width: 170px; }
   .item-sidebar-regional_bonus .back-link { margin-bottom: 10px; }
   .item-sidebar-regional_bonus nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 4px; overflow: visible; padding-bottom: 0; }
   .item-sidebar-regional_bonus nav a, .item-sidebar-regional_bonus .disabled-nav-item { min-width: 0; padding: 8px; line-height: 1.45; }
