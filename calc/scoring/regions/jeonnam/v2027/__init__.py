@@ -40,7 +40,7 @@ RESOURCE_NOTES = [
     {"badge": "변경", "title": "농어촌교육진흥학교", "description": "2026.3.1. 이후 경력은 1~6급지 새 배점을 적용합니다. 기본·추가경력 구분은 없어지고 상한은 1.0점입니다."},
     {"badge": "신설", "title": "시지역균형발전학교", "description": "2026.3.1. 이후 목포·여수·순천 동지역 지정 학교의 근무경력을 농어촌교육진흥학교 4~6급지와 같은 배점으로 인정합니다."},
     {"badge": "변경", "title": "직무연수 인정 기간", "description": "2017.3.1.부터 2027.2.28.까지 수료한 연수만 인정합니다. 그 이전 연수는 점수에서 빠집니다. 성적용 1건과 이수실적용 2건을 따로 반영하므로 만점에는 3건이 필요합니다."},
-    {"badge": "변경", "title": "근무성적 대상 연도", "description": "2022~2026학년도 중 점수가 높은 3개 학년도를 반영합니다."},
+    {"badge": "변경", "title": "근무성적 대상 연도", "description": "2022~2026학년도 중 가중치를 적용한 결과가 가장 높은 3개 학년도를 반영합니다."},
     {"badge": "삭제", "title": "선택가산점 5번", "description": "2018.9.1. 삭제되어 6번 기타 교육활동 항목으로 이동한 흔적만 표시합니다."},
     {"badge": "초등 제외", "title": "선택가산점 9·10번", "description": "학급 담임 경력과 도서·벽지 대체 가산점은 초등 계산 대상이 아닙니다."},
     {"badge": "자격요건", "title": "한국사 능력 검정·연수", "description": "총점이 아닌 교감 자격연수 응시요건으로 별도 관리합니다."},
@@ -110,6 +110,9 @@ def mark_selected_records(records, item_code):
         for index, record in enumerate(selected_work_performance_records(records)):
             record.is_score_selected = True
             record.score_weight_percent = weights[index]
+    elif item_code == "training_qualification":
+        for record in records:
+            record.rule_notice = training.record_notice(record)
     elif item_code == "training_job":
         selected = selected_training_job_records(records)
         for record in records:

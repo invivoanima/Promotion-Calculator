@@ -2,10 +2,17 @@
 
 from copy import copy
 from datetime import date
+from decimal import Decimal
 
-from calc.scoring.utils import period_score
+from calc.scoring.utils import period_months_days as calendar_months_days
 from .policy import ASSESSMENT_DATE
 from .precision import ZERO
+
+
+def period_months_days(start_date, end_date):
+    """Count calendar months; 30 days short of a month count as 29 (manual p. 4, citing the national pay-rule guideline)."""
+    months, days = calendar_months_days(start_date, end_date)
+    return months, min(days, 29)
 
 
 def period_score_in_windows(record, windows):
@@ -18,7 +25,9 @@ def period_score_in_windows(record, windows):
         period.start_date = max(record.start_date, start)
         period.end_date = min(record.end_date, end, ASSESSMENT_DATE)
         if period.start_date <= period.end_date:
-            score += period_score(period, rates)
+            months, days = period_months_days(period.start_date, period.end_date)
+            month_rate, day_rate = rates
+            score += Decimal(month_rate) * months + Decimal(day_rate) * days
     return score
 
 

@@ -150,6 +150,38 @@ class Jeonnam2027ManualReviewTests(SimpleTestCase):
         self.assertEqual([entry.is_score_selected for entry in marked], [True, False, False, False])
         self.assertEqual([entry.is_completion_selected for entry in marked], [False, True, True, False])
 
+    def test_work_years_are_chosen_by_weighted_total(self):
+        # Manual pages 5 and 25.
+        code = "work_performance"
+        records = [record(code, year=str(2026 - index), value=value)
+                   for index, value in enumerate(["96", "100", "95.99", "95.98", "95.97"])]
+        self.assertEqual(item_score(code, records), Decimal("97.350"))
+        marked = mark_selected_records(records, code, region_code="jeonnam")
+        self.assertEqual([entry.score_weight_percent for entry in marked], [None, 34, 33, 33, None])
+        rounding = [record(code, year=str(2026 - index), value=value) for index, value in enumerate(["99.99", "99", "99"])]
+        self.assertEqual(item_score(code, rounding), Decimal("99.337"))
+        self.assertEqual(item_score(code, []), 0)
+
+    def test_qualification_floor_and_low_score_exclusion(self):
+        # Manual page 27.
+        code = "training_qualification"
+        for value, expected, message in [("59.99", "0", "60% 미만"), ("60", "8.5", "80점으로"), ("79.99", "8.5", "80점으로"),
+                                         ("80", "8.5", ""), ("100", "9", "")]:
+            with self.subTest(value=value):
+                entry = record(code, value=value)
+                self.assertEqual(item_score(code, [entry]), Decimal(expected))
+                self.assertIn(message, notice(entry)) if message else self.assertEqual(notice(entry), "")
+
+    def test_job_training_below_sixty_is_not_counted(self):
+        # Manual page 122, article 33(1).
+        code = "training_job"
+        good = record(code, event=date(2025, 5, 1), value="96", extra_value="60")
+        low = [record(code, event=date(year, 5, 1), value="59.99", extra_value="60") for year in (2023, 2024)]
+        self.assertEqual(item_score(code, [good, *low]), Decimal("6"))
+        self.assertEqual(item_score(code, low), 0)
+        self.assertIn("60% 미만", notice(low[0]))
+        self.assertEqual(item_score(code, [record(code, event=date(2025, 5, 1), value="60", extra_value="60")]), Decimal("5.1"))
+
     def test_one_degree_counts_except_two_early_masters(self):
         # Manual pages 32-33.
         code = "training_research"
@@ -295,7 +327,7 @@ class Jeonnam2027PageTests(TestCase):
     def test_manual_checks_are_shown_to_members_and_guests(self):
         self.client.force_login(self.user)
         expected = {
-            "career_history": "합쳐 15년", "work_performance": "87.5점", "training_qualification": "넷째 자리",
+            "career_history": "합쳐 15년", "work_performance": "87.5점", "training_qualification": "나누어 이수하여",
             "training_research": "2005년 1학기까지 입학", "jeonnam_professional_activity": "80% 이상",
             "jeonnam_good_lesson": "1개월 이내에 1회",
         }

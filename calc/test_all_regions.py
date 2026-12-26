@@ -39,6 +39,12 @@ EXPECTED = {
     "training_job": "5.7", "training_research": "1.5", "common_research_school": "0.018",
     "common_foreign_institution": "0.015", "common_training_credit": "0.12", "common_school_violence": "0.1",
 }
+# 경남은 2026년 처리요령(4, 24쪽)의 연 0.08점 상한을 쓴다.
+TRAINING_CREDIT_ANNUAL_CAPS = {"gyeongnam": Decimal("0.08")}
+
+
+def expected_total(region):
+    return Decimal("50.819") - Decimal("0.12") + TRAINING_CREDIT_ANNUAL_CAPS.get(region, Decimal("0.12"))
 
 
 def record_for(region, code, **overrides):
@@ -76,8 +82,10 @@ class AllRegionCalculationTests(SimpleTestCase):
                 records = {code: [record_for(region, code)] for code in EXAMPLES}
                 summary = score_summary_from_records(records, region_code=region)
                 for code, expected in EXPECTED.items():
+                    if code == "common_training_credit":
+                        expected = TRAINING_CREDIT_ANNUAL_CAPS.get(region, expected)
                     self.assertEqual(summary["items"][code], Decimal(expected), (region, code))
-                self.assertEqual(summary["total"], Decimal("50.819"))
+                self.assertEqual(summary["total"], expected_total(region))
                 self.assertEqual(summary["categories"]["regional_bonus"], 0)
                 self.assertEqual(summary["excluded_categories"], ["regional_bonus"])
 
@@ -136,7 +144,8 @@ class AllRegionCalculationTests(SimpleTestCase):
     def test_common_credit_annual_overall_caps_and_duplicate_violence_year(self):
         for region in OTHER_REGIONS:
             credits = [record_for(region, "common_training_credit", year=year, value="100") for year in range(2010, 2026)]
-            self.assertEqual(calculate_item_score_from_records("common_training_credit", credits[:2], region_code=region), Decimal("0.24"))
+            self.assertEqual(calculate_item_score_from_records("common_training_credit", credits[:2], region_code=region),
+                             TRAINING_CREDIT_ANNUAL_CAPS.get(region, Decimal("0.12")) * 2)
             self.assertEqual(calculate_item_score_from_records("common_training_credit", credits, region_code=region), Decimal("1"))
             violence = [record_for(region, "common_school_violence") for _ in range(2)]
             self.assertEqual(calculate_item_score_from_records("common_school_violence", violence, region_code=region), Decimal("0.1"))
@@ -147,12 +156,21 @@ class AllRegionCalculationTests(SimpleTestCase):
                 record = record_for(region, "training_qualification", value=raw)
                 self.assertEqual(calculate_record_score(record, region_code=region), Decimal(expected))
 
+    def test_job_training_counts_from_ten_years_and_two_months_before(self):
+        # 승진규정 부칙 제3조: 2025학년도 평정까지 10년 2개월.
+        for region in OTHER_REGIONS:
+            with self.subTest(region=region):
+                first_day = record_for(region, "training_job", event_date="2016-01-01")
+                self.assertEqual(calculate_item_score_from_records("training_job", [first_day], region_code=region), Decimal("5.7"))
+                first_day.event_date = date(2015, 12, 31)
+                self.assertEqual(calculate_item_score_from_records("training_job", [first_day], region_code=region), 0)
+
     def test_region_input_constraints_are_enforced_on_server(self):
         for region in OTHER_REGIONS:
             for code, overrides in [
                 ("work_performance", {"year": "2026"}), ("work_performance", {"value": "101"}),
                 ("common_training_credit", {"value": "-1"}), ("common_training_credit", {"year": "2026"}),
-                ("training_job", {"extra_value": "59"}), ("training_job", {"event_date": "2016-02-29"}),
+                ("training_job", {"extra_value": "59"}), ("training_job", {"event_date": "2015-12-31"}),
                 ("training_job", {"event_date": "2026-03-01"}), ("training_research", {"event_date": ""}),
             ]:
                 with self.subTest(region=region, code=code, overrides=overrides):
@@ -219,7 +237,7 @@ class AllRegionInputTests(TestCase):
                     self.assertEqual(len(storage[code]), 1)
             url = reverse("calc:guest_score_index")
             response = self.client.post(url, {"action": "hydrate", "guest_payload": json.dumps(storage)})
-            self.assertEqual(response.context["summary"]["total"], Decimal("50.819"))
+            self.assertEqual(response.context["summary"]["total"], expected_total(region))
             code = "common_training_credit"
             key = storage[code][0]["key"]
             response = self.client.post(reverse("calc:guest_edit_score_record", args=[code, key]), {

@@ -1,13 +1,21 @@
 """Jeonnam 2027 work rules."""
 
 from decimal import Decimal
+from itertools import combinations
 from calc.scoring.utils import clamp
-from .precision import ZERO, rounded
+from .precision import THREE_PLACES, ZERO, rounded
 from .catalog import CURRENT_RULE_YEAR
+
+WEIGHTS = (Decimal("0.34"), Decimal("0.33"), Decimal("0.33"))
+
+
+def weighted_score(records):
+    """Weight records that are already ordered from the most recent year."""
+    return sum((record.calculated_score * WEIGHTS[index] for index, record in enumerate(records)), ZERO)
 
 
 def selected_work_performance_records(records):
-    """Return the best three scores from the five most recent recorded years."""
+    """Return the three years with the best weighted total among the five most recent recorded years."""
     best_by_year = {}
     for record in records:
         try:
@@ -27,19 +35,10 @@ def selected_work_performance_records(records):
         if year in best_by_year
     ]
     recent_records = [best_by_year[year] for year in recent_five_years]
-    selected = sorted(
-        recent_records,
-        key=lambda record: (
-            record.calculated_score,
-            int((record.input_data or {}).get("year") or 0),
-        ),
-        reverse=True,
-    )[:3]
-    return sorted(
-        selected,
-        key=lambda record: int((record.input_data or {}).get("year") or 0),
-        reverse=True,
-    )
+    if not recent_records:
+        return []
+    # The 34% weight can make a slightly lower recent score advantageous (manual p. 25).
+    return list(max(combinations(recent_records, min(3, len(recent_records))), key=weighted_score))
 
 
 def calculate_record_score(record):
@@ -47,6 +46,5 @@ def calculate_record_score(record):
 
 
 def calculate_item_score(item_code, records):
-    selected = selected_work_performance_records(records)
-    weights = [Decimal("0.34"), Decimal("0.33"), Decimal("0.33")]
-    return rounded(sum((record.calculated_score * weights[index] for index, record in enumerate(selected)), ZERO))
+    # The roster score is rounded to three places (manual pp. 5, 25).
+    return rounded(weighted_score(selected_work_performance_records(records)), THREE_PLACES)

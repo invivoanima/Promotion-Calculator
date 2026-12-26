@@ -121,6 +121,19 @@ class BusanCalculationTests(SimpleTestCase):
                          {code: Decimal(value) for code, value in EXPECTED.items()})
         self.assertEqual(summary["total"], sum(Decimal(value) for value in EXPECTED.values()))
 
+    def test_thirty_days_short_of_a_month_count_as_29(self):
+        # 요령 4쪽이 따르는 공무원보수 등의 업무지침.
+        code = "career_history"
+        for start, end, expected in [
+            (date(2016, 7, 2), date(2016, 12, 31), "2.120"), (date(2016, 7, 3), date(2016, 12, 31), "2.120"),
+            (date(2016, 7, 1), date(2016, 12, 31), "2.133"), (date(2016, 2, 1), date(2016, 2, 29), "0.356"),
+            (date(2016, 2, 1), date(2016, 2, 28), "0.330"), (date(2015, 3, 1), date(2016, 2, 28), "4.241"),
+        ]:
+            with self.subTest(start=start, end=end):
+                self.assertEqual(item_score(code, record(code, "base_ga", start, end)), Decimal(expected))
+        school = record("common_research_school", "", date(2016, 7, 2), date(2016, 12, 31))
+        self.assertEqual(item_score("common_research_school", school), Decimal("0.1074"))
+
     def test_full_basic_and_excess_career(self):
         self.assertEqual(item_score(
             "career_history",

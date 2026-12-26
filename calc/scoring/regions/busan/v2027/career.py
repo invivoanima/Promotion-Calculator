@@ -1,8 +1,7 @@
 """Busan 2027 career rules; recognized periods and grades are entered explicitly."""
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
-from calc.scoring.utils import period_months_days
-from .periods import period_score_in_windows
+from .periods import period_months_days, period_score_in_windows
 from .policy import ASSESSMENT_DATE
 from .precision import ZERO
 

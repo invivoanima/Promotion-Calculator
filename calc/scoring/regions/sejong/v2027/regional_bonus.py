@@ -1,9 +1,9 @@
 """Sejong 2027 regional bonus rules (승진가산점 평정 규정 별표 1~4, 초등 적용 항목)."""
 from datetime import date
 from decimal import Decimal
-from calc.scoring.utils import clamp, period_months_days
+from calc.scoring.utils import clamp
 from .catalog import ITEM_BY_CODE
-from .periods import assessment_year, event_notice, period_notice, period_score_in_windows, record_year
+from .periods import assessment_year, event_notice, period_notice, period_months_days, period_score_in_windows, record_year
 from .policy import ASSESSMENT_DATE, REGIONAL_BONUS_START
 from .precision import ZERO, rounded
 

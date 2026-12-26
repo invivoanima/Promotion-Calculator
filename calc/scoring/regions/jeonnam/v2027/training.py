@@ -10,6 +10,9 @@ from .catalog import ITEM_BY_CODE, JOB_TRAINING_START, JOB_TRAINING_END
 from datetime import date
 
 QUALIFICATION_RATE = Decimal("0.025")
+# Promotion rule article 33(1): below 60% is not assessed, below 80% counts as 80%.
+MINIMUM_SCORE = Decimal("60")
+FLOOR_SCORE = Decimal("80")
 
 DIRECT_VARIANT_SCORES = {'training_research': {'score_3': '3',
                        'score_1_5': '1.5',
@@ -50,6 +53,8 @@ DEGREE_VARIANTS = {"score_3", "score_1_5", "score_1"} | EARLY_MASTER_VARIANTS
 
 def converted_training_score(raw_score):
     raw_score = decimal_value(raw_score)
+    if raw_score < MINIMUM_SCORE:
+        return ZERO
     if raw_score > 95:
         return Decimal("100")
     if raw_score > 90:
@@ -70,9 +75,18 @@ def in_recognized_period(completion_date):
 
 
 def record_notice(record):
-    """Explain why a saved course no longer contributes to the score."""
+    """Explain why a saved training record is not reflected as entered."""
+    raw_score = decimal_value((record.input_data or {}).get("value"))
+    if record.item_code == "training_qualification":
+        if raw_score < MINIMUM_SCORE:
+            return "만점의 60% 미만인 성적은 평정하지 않습니다."
+        if raw_score < FLOOR_SCORE:
+            return "만점의 80% 미만인 성적은 80점으로 계산합니다."
+        return ""
     if record.event_date and not in_recognized_period(record.event_date):
         return "2027년 평정의 인정 기간(2017.3.1.~2027.2.28.) 밖에 수료한 연수라서 점수에 반영하지 않습니다."
+    if raw_score < MINIMUM_SCORE:
+        return "만점의 60% 미만인 성적은 평정하지 않습니다."
     return ""
 
 
@@ -85,6 +99,7 @@ def eligible_training_job_records(records):
         if (
             in_recognized_period(record.event_date)
             and hours >= Decimal("60")
+            and decimal_value(data.get("value")) >= MINIMUM_SCORE
         ):
             recognized.append(record)
     return recognized
@@ -166,7 +181,9 @@ def calculate_record_score(record):
     data = record.input_data or {}
     if record.item_code == "training_qualification":
         raw = clamp(data.get("value"), upper="100")
-        return rounded(clamp(Decimal("9") - (Decimal("100") - raw) * QUALIFICATION_RATE, upper="9"))
+        if raw < MINIMUM_SCORE:
+            return ZERO
+        return rounded(Decimal("9") - (Decimal("100") - max(raw, FLOOR_SCORE)) * QUALIFICATION_RATE)
     if record.item_code == "training_job":
         return training_job_record_score(record)
     if is_after_assessment(record.event_date):
