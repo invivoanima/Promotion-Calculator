@@ -240,12 +240,12 @@ class FlowTests(TestCase):
     def test_other_region_can_be_primary_with_non_optional_scoring_enabled(self):
         response = self.client.post(
             reverse("calc:region_select"),
-            {"region": "seoul", "action": "set_primary"},
+            {"region": "incheon", "action": "set_primary"},
         )
         self.assertRedirects(response, reverse("calc:dashboard"))
         self.profile.refresh_from_db()
-        self.assertEqual(self.profile.primary_region, "seoul")
-        self.assertTrue(RegionPortfolio.objects.filter(user=self.user, region="seoul").exists())
+        self.assertEqual(self.profile.primary_region, "incheon")
+        self.assertTrue(RegionPortfolio.objects.filter(user=self.user, region="incheon").exists())
 
         response = self.client.get(reverse("calc:dashboard"))
         self.assertContains(response, "교육청 원문 대조 전 기본 계산")
@@ -591,7 +591,7 @@ class GuestCalculatorTests(TestCase):
     def test_guest_can_select_other_region_with_non_optional_scoring_enabled(self):
         response = self.client.post(
             reverse("calc:region_select"),
-            {"region": "seoul", "action": "view"},
+            {"region": "incheon", "action": "view"},
         )
         self.assertRedirects(response, reverse("calc:guest_score_index"))
         response = self.client.get(reverse("calc:guest_score_index"))

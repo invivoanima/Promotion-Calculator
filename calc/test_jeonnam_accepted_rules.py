@@ -102,7 +102,7 @@ class AcceptedJeonnamRulesTests(Use2026RulesMixin, SimpleTestCase):
         self.assertEqual(summary["items"]["common_research_school"], Decimal("1"))
         self.assertEqual(summary["items"]["jeonnam_designated_research"], Decimal("0.25"))
         self.assertEqual(summary["total"], Decimal("1.25"))
-        for code in ("seoul", "busan", "gyeonggi"):
+        for code in ("incheon", "gwangju", "gyeonggi"):
             self.assertFalse(getattr(get_ruleset(code), "SUMMARY_ADJUSTED_ITEMS", ()))
 
     def test_nomination_coefficient_and_empty_input_are_preserved(self):

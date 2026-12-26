@@ -9,13 +9,25 @@ REGION_CODES = (
     "gyeonggi", "gangwon", "chungbuk", "chungnam", "jeonbuk", "jeonnam",
     "gyeongbuk", "gyeongnam", "jeju",
 )
-ACTIVE_RULE_YEARS = {**{code: 2026 for code in REGION_CODES}, "daejeon": 2027, "jeonnam": 2027, "sejong": 2027}
+ACTIVE_RULE_YEARS = {
+    **{code: 2026 for code in REGION_CODES},
+    "daejeon": 2027, "jeonnam": 2027, "sejong": 2027, "seoul": 2027, "ulsan": 2027, "jeonbuk": 2027,
+    "chungbuk": 2027, "gangwon": 2027, "jeju": 2027, "daegu": 2027, "busan": 2027,
+}
 RULE_MODULES = {
     (code, 2026): f"calc.scoring.regions.{code}.v2026" for code in REGION_CODES
 }
 RULE_MODULES["daejeon", 2027] = "calc.scoring.regions.daejeon.v2027"
 RULE_MODULES["jeonnam", 2027] = "calc.scoring.regions.jeonnam.v2027"
 RULE_MODULES["sejong", 2027] = "calc.scoring.regions.sejong.v2027"
+RULE_MODULES["seoul", 2027] = "calc.scoring.regions.seoul.v2027"
+RULE_MODULES["ulsan", 2027] = "calc.scoring.regions.ulsan.v2027"
+RULE_MODULES["jeonbuk", 2027] = "calc.scoring.regions.jeonbuk.v2027"
+RULE_MODULES["chungbuk", 2027] = "calc.scoring.regions.chungbuk.v2027"
+RULE_MODULES["gangwon", 2027] = "calc.scoring.regions.gangwon.v2027"
+RULE_MODULES["jeju", 2027] = "calc.scoring.regions.jeju.v2027"
+RULE_MODULES["daegu", 2027] = "calc.scoring.regions.daegu.v2027"
+RULE_MODULES["busan", 2027] = "calc.scoring.regions.busan.v2027"
 
 
 class RulesUnavailable(ValueError):

@@ -17,12 +17,12 @@ from django.urls import reverse
 from .forms import ScoreRecordInputForm
 from .models import Profile, RegionPortfolio, ScoreRecord
 from .regions import REGIONS
-from .scoring.registry import get_ruleset, REGION_CODES
+from .scoring.registry import ACTIVE_RULE_YEARS, get_ruleset, REGION_CODES
 from .services import calculate_item_score_from_records, calculate_record_score, score_summary, score_summary_from_records
 
 
-# 교육청 원문을 반영한 지역(전남·대전·세종)은 각 지역의 테스트에서 확인한다.
-OTHER_REGIONS = [code for code in REGION_CODES if code not in {"jeonnam", "daejeon", "sejong"}]
+# 교육청 원문을 반영한 지역은 각 지역의 테스트에서 확인하고, 여기서는 법령 기본 계산만 쓰는 지역을 확인한다.
+OTHER_REGIONS = [code for code in REGION_CODES if ACTIVE_RULE_YEARS[code] == 2026]
 EXAMPLES = {
     "career_history": {"institution": "예시학교", "start_date": "2025-03-01", "end_date": "2026-02-28", "variant": "base_ga"},
     "work_performance": {"year": "2025", "value": "90"},
@@ -169,12 +169,12 @@ class AllRegionInputTests(TestCase):
         ScoreRecord.objects.create(user=self.user, item_code="training_qualification", category="training",
                                    scope="national", label="1급 정교사", input_data={"value": "90"})
         jeonnam_portfolio = RegionPortfolio.objects.create(user=self.user, region="jeonnam")
-        seoul_portfolio = RegionPortfolio.objects.create(user=self.user, region="seoul")
+        incheon_portfolio = RegionPortfolio.objects.create(user=self.user, region="incheon")
         self.assertEqual(score_summary(self.user, jeonnam_portfolio)["items"]["training_qualification"], Decimal("8.75"))
-        self.assertEqual(score_summary(self.user, seoul_portfolio)["items"]["training_qualification"], 0)
-        ScoreRecord.objects.create(user=self.user, portfolio=seoul_portfolio, item_code="training_qualification",
+        self.assertEqual(score_summary(self.user, incheon_portfolio)["items"]["training_qualification"], 0)
+        ScoreRecord.objects.create(user=self.user, portfolio=incheon_portfolio, item_code="training_qualification",
                                    category="training", scope="regional", label="교감", input_data={"value": "90"})
-        self.assertEqual(score_summary(self.user, seoul_portfolio)["items"]["training_qualification"], Decimal("8.5"))
+        self.assertEqual(score_summary(self.user, incheon_portfolio)["items"]["training_qualification"], Decimal("8.5"))
         self.assertEqual(score_summary(self.user, jeonnam_portfolio)["items"]["training_qualification"], Decimal("8.75"))
 
     def test_member_can_open_save_edit_delete_each_non_optional_item_in_all_regions(self):

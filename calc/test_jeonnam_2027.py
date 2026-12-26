@@ -33,7 +33,8 @@ def notice(entry):
 
 class Jeonnam2027RulesTests(SimpleTestCase):
     def test_only_reviewed_regions_move_to_2027(self):
-        self.assertEqual({code for code in REGION_CODES if ACTIVE_RULE_YEARS[code] != 2026}, {"daejeon", "jeonnam", "sejong"})
+        self.assertEqual({code for code in REGION_CODES if ACTIVE_RULE_YEARS[code] == 2026},
+                         {"incheon", "gwangju", "gyeonggi", "chungnam", "gyeongbuk", "gyeongnam"})
         rules = get_ruleset("jeonnam")
         self.assertEqual((rules.RULE_YEAR, rules.RULE_DATE, rules.ROSTER_DATE), (2027, "2027. 2. 28.", "2027. 3. 31."))
         self.assertEqual(get_ruleset("jeonnam", 2026).RULE_YEAR, 2026)
@@ -321,7 +322,7 @@ class Jeonnam2027PageTests(TestCase):
         self.assertContains(response, "2027. 2. 28.")
         self.assertContains(response, "calc/manuals/jeonnam-2027.pdf")
         self.assertContains(self.client.get(reverse("calc:korean_history")), "2027년 순위명부 작성 기준일: 2027. 3. 31.")
-        self.client.post(reverse("calc:region_select"), {"region": "seoul", "action": "view"})
+        self.client.post(reverse("calc:region_select"), {"region": "incheon", "action": "view"})
         self.assertContains(self.client.get(reverse("calc:korean_history")), "2026년 순위명부 작성 기준일: 교육청 원문 확인 필요")
 
     def test_resources_list_reference_files_only_for_jeonnam(self):
