@@ -459,6 +459,7 @@ def guest_score_index(request, category_code=None):
             "guest_hydrated": request.method == "POST",
             "guest_local_key": _guest_storage_key(region_code),
             "guest_legacy_key": _guest_fallback_keys(region_code),
+            "guest_legacy_exclude": " ".join(getattr(rules, "GUEST_FALLBACK_EXCLUDED_ITEMS", ())),
         },
     )
 
@@ -579,6 +580,7 @@ def guest_score_item(request, item_code, record_key=None):
             "guest_hydrated": request.method == "POST",
             "guest_local_key": _guest_storage_key(region_code),
             "guest_legacy_key": _guest_fallback_keys(region_code),
+            "guest_legacy_exclude": " ".join(getattr(rules, "GUEST_FALLBACK_EXCLUDED_ITEMS", ())),
         },
     )
 

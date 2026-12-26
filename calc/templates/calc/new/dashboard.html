@@ -7,14 +7,14 @@
     <a class="button" href="{% url 'calc:score_index' %}">점수 입력 계속하기</a>
   </header>
   <section class="total-card">
-    <div><span>현재 예상 총점</span><strong>{{ summary.total|floatformat:3 }}</strong><small>/ {{ total_max|floatformat:1 }}점</small></div>
+    <div><span>현재 예상 총점</span><strong>{{ summary.total|floatformat:3 }}</strong><small>/ {{ total_max|max_score_label }}점</small></div>
     <div class="total-note"><strong>정확한 공식 점수가 아니에요</strong><p>실제 평정 전에는 공식 자료와 담당 기관의 확인이 필요합니다.</p></div>
   </section>
   <section class="score-card-grid">
     {% for card in category_cards %}
       {% if card.input_disabled %}<article class="score-card score-card-disabled" aria-disabled="true">{% else %}<a class="score-card" href="{% url 'calc:score_index_category' card.code %}">{% endif %}
         <div><span>{{ card.name }}</span><small>{{ card.record_count }}개 기록</small></div>
-        {% if card.input_disabled %}<strong class="disabled-score-label">준비 중<small>입력·편집 비활성화</small></strong>{% else %}<strong>{{ card.score|floatformat:3 }}<small>/ {{ card.max_score|floatformat:1 }}</small></strong><div class="progress"><i style="width: {{ card.percent }}%"></i></div>{% endif %}
+        {% if card.input_disabled %}<strong class="disabled-score-label">준비 중<small>입력·편집 비활성화</small></strong>{% else %}<strong>{{ card.score|floatformat:3 }}<small>/ {{ card.max_score|max_score_label }}</small></strong><div class="progress"><i style="width: {{ card.percent }}%"></i></div>{% endif %}
       {% if card.input_disabled %}</article>{% else %}</a>{% endif %}
     {% endfor %}
   </section>

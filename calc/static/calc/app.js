@@ -56,12 +56,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const storageKey = guestRoot.dataset.guestLocalKey;
     const legacyStorageKeys = (guestRoot.dataset.guestLegacyKey || "").split(" ").filter(Boolean);
 
+    const legacyExcludedItems = (guestRoot.dataset.guestLegacyExclude || "").split(" ").filter(Boolean);
+
     const readGuestState = () => {
       try {
         const savedKey = [storageKey, ...legacyStorageKeys].find((key) => window.localStorage.getItem(key) !== null);
         const raw = savedKey ? window.localStorage.getItem(savedKey) : null;
         const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+        // 이전 연도와 평정 대상이 다른 항목은 이어 쓰지 않습니다.
+        if (savedKey !== storageKey) legacyExcludedItems.forEach((code) => delete parsed[code]);
+        return parsed;
       } catch (error) {
         console.warn("비회원 계산값을 읽지 못했습니다.", error);
         return {};

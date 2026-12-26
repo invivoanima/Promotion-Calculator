@@ -279,7 +279,8 @@ class FlowTests(TestCase):
         self.assertContains(response, "내 기록 시작하기")
         self.assertContains(response, "점수 계산해보기")
         self.assertNotContains(response, "지역별 기준 둘러보기")
-        self.assertContains(response, f'href="{reverse("calc:guest_score_index")}"')
+        self.assertContains(response, f'href="{reverse("calc:region_select")}">점수 계산해보기</a>')
+        self.assertNotContains(response, f'href="{reverse("calc:guest_score_index")}"')
 
         response = self.client.get(reverse("calc:guest_score_index"))
         self.assertEqual(response.status_code, 200)

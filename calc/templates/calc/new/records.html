@@ -6,7 +6,7 @@
   <div class="records-groups">
     {% for group in groups %}
       <section class="record-group">
-        <div class="record-group-heading"><div><h2>{{ group.category.name }}</h2><span>{{ group.score|floatformat:3 }} / {{ group.category.max_score|floatformat:1 }}점</span></div><a href="{% url 'calc:score_index_category' group.category.code %}">입력 화면</a></div>
+        <div class="record-group-heading"><div><h2>{{ group.category.name }}</h2><span>{{ group.score|floatformat:3 }} / {{ group.category.max_score|max_score_label }}점</span></div><a href="{% url 'calc:score_index_category' group.category.code %}">입력 화면</a></div>
         {% for item_group in group.items %}
           <details class="record-details" {% if item_group.records %}open{% endif %}>
             <summary><span><strong>{{ item_group.item.name }}</strong><small>{{ item_group.records|length }}개 기록</small></span><b>{{ item_group.score|floatformat:3 }}점</b></summary>

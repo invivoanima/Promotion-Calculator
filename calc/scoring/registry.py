@@ -9,10 +9,11 @@ REGION_CODES = (
     "gyeonggi", "gangwon", "chungbuk", "chungnam", "jeonbuk", "jeonnam",
     "gyeongbuk", "gyeongnam", "jeju",
 )
-ACTIVE_RULE_YEARS = {**{code: 2026 for code in REGION_CODES}, "jeonnam": 2027}
+ACTIVE_RULE_YEARS = {**{code: 2026 for code in REGION_CODES}, "daejeon": 2027, "jeonnam": 2027}
 RULE_MODULES = {
     (code, 2026): f"calc.scoring.regions.{code}.v2026" for code in REGION_CODES
 }
+RULE_MODULES["daejeon", 2027] = "calc.scoring.regions.daejeon.v2027"
 RULE_MODULES["jeonnam", 2027] = "calc.scoring.regions.jeonnam.v2027"
 
 

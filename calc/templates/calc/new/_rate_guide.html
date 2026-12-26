@@ -1,0 +1,15 @@
+<section class="research-score-guide full-span" aria-label="{{ guide.title }} 안내">
+  <div class="research-guide-heading"><strong>{{ guide.title }}</strong><span>{{ guide.subtitle }}</span></div>
+  <div class="{% if guide.tables|length > 1 %}research-table-grid{% else %}region-rate-table-wrap{% endif %}">
+    {% for table in guide.tables %}
+      <div>
+        {% if table.caption %}<b>{{ table.caption }}</b>{% endif %}
+        <table>
+          <thead><tr>{% for column in table.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+          <tbody>{% for row in table.rows %}<tr>{% for cell in row %}{% if forloop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    {% endfor %}
+  </div>
+  {% if guide.footnotes %}<div class="degree-score-guide"><strong>{{ guide.footnote_title|default:'인정 기준' }}</strong>{% for footnote in guide.footnotes %}<span>{{ footnote }}</span>{% endfor %}</div>{% endif %}
+</section>

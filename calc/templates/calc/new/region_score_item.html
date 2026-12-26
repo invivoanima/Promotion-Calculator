@@ -1,0 +1,88 @@
+{% extends 'calc/new/base.html' %}
+{% load calc_extras %}
+{% block title %}{{ item.name }} · 승진점수 계산기{% endblock %}
+{% block content %}
+  <div{% if is_guest %} data-guest-calculator data-guest-hydrated="{{ guest_hydrated|yesno:'true,false' }}" data-guest-local-key="{{ guest_local_key }}" data-guest-legacy-key="{{ guest_legacy_key }}" data-guest-legacy-exclude="{{ guest_legacy_exclude }}"{% endif %}>
+  <div class="item-layout">
+    <aside class="item-sidebar item-sidebar-{{ category.code }}">
+      <a class="back-link" href="{% if is_guest %}{% url 'calc:guest_score_category' category.code %}{% else %}{% url 'calc:score_index_category' category.code %}{% endif %}">← {{ category.name }}</a>
+      <nav>{% for sibling in category_items %}{% if regional_bonus_disabled %}<span class="disabled-nav-item"><b>{{ forloop.counter }}</b>{{ sibling.name }}</span>{% else %}<a href="{% if is_guest %}{% url 'calc:guest_score_item' sibling.code %}{% else %}{% url 'calc:score_item' sibling.code %}{% endif %}" {% if sibling.code == item.code %}class="active"{% endif %}><span>{{ forloop.counter }}</span>{{ sibling.name }}</a>{% endif %}{% endfor %}</nav>
+    </aside>
+    <div class="item-content">
+      {% if is_guest %}<section class="guest-calculator-note compact"><div><strong>이 브라우저에만 저장되는 계산입니다.</strong><p>서버의 계정 기록과 점수 변화표에는 저장되지 않습니다.</p></div><a class="button secondary small" href="{% url 'calc:guest_score_index' %}">전체 점수 보기</a></section>{% endif %}
+      <header class="item-hero">
+        <div><span class="eyebrow">{{ category.name }} · {{ region.name }}</span><h1>{{ item.name }}</h1><p>{{ item.description }}</p></div>
+        <div class="item-score"><span>현재 점수</span><strong>{{ item_score|floatformat:4 }}</strong><small>/ {{ item.max_score|max_score_label }}점</small></div>
+      </header>
+      <section class="formula-card"><span>간단한 계산식</span><strong>{{ item.formula }}</strong></section>
+      {% if item.score_note %}<p class="score-selection-guide">{{ item.score_note }}</p>{% endif %}
+
+      {% if status_object %}
+        <section class="item-status-note">
+          <div><span class="badge muted">{{ status_object.get_status_display }}</span><strong>이 항목의 상태가 저장되어 있습니다.</strong><p>새 기록을 저장하면 이 표시는 자동으로 해제됩니다.</p></div>
+          <form method="post">{% csrf_token %}<input type="hidden" name="action" value="clear_item_status"><button class="button secondary small" type="submit">표시 해제</button></form>
+        </section>
+      {% endif %}
+
+      {% if input_disabled %}
+        <section class="notice-card muted-card"><span class="notice-icon">i</span><div><h2>{% if regional_bonus_disabled %}선택가산점 준비 중{% else %}입력하지 않는 항목입니다{% endif %}</h2><p>{{ input_disabled_reason }}</p></div></section>
+      {% else %}
+        <section class="records-section">
+          <div class="section-heading"><div><span class="eyebrow">{% if is_guest %}임시 계산 목록{% else %}저장된 기록{% endif %}</span><h2>{{ records|length }}개 {% if is_guest %}항목{% else %}기록{% endif %}</h2></div><button class="button small" type="button" data-form-focus>+ {% if is_guest %}계산 항목{% else %}기록{% endif %} 추가</button></div>
+          {% if item.selection_guide %}<p class="score-selection-guide">{{ item.selection_guide }}</p>{% endif %}
+          <div class="record-list">
+            {% for record in records %}
+              <article class="record-card{% if record.is_score_selected %} score-selected{% endif %}">
+                <div class="record-card-main">
+                  <div class="record-card-labels"><span class="record-kicker">{{ record|input_summary|default:'입력 기록' }}</span>{% if record.is_score_selected %}<span class="score-selection-badge">{% if item.code == 'training_job' %}최고 성적 반영{% elif item.code == 'common_training_credit' %}점수 반영 · {{ record.applied_score|floatformat:4 }}점{% else %}점수 반영 · {{ record.score_weight_percent }}%{% endif %}</span>{% endif %}{% if item.code == 'training_job' and record.is_completion_selected %}<span class="completion-selection-badge">이수실적 반영 · 6점</span>{% endif %}</div>
+                  <h3>{{ record.label|default:record.institution|default:item.name }}</h3>
+                  <p>{% if record.start_date %}{{ record.start_date|date:'Y.m.d' }} ~ {{ record.end_date|date:'Y.m.d' }}{% elif record.event_date %}{{ record.event_date|date:'Y.m.d' }}{% endif %}{% if record.institution and record.label %} · {{ record.institution }}{% endif %}</p>
+                  {% if record.memo %}<small>{{ record.memo|truncatechars:80 }}</small>{% endif %}
+                  {% if record.rule_notice %}<p class="professional-table-note"><strong>확인 필요:</strong> {{ record.rule_notice }}</p>{% endif %}
+                </div>
+                <div class="record-score"><span>{% if item.code == 'training_job' %}6점 환산점수{% else %}기록점수{% endif %}</span><strong>{{ record.display_calculated_score|floatformat:4 }}</strong></div>
+                <div class="record-actions"><a href="{% if is_guest %}{% url 'calc:guest_edit_score_record' item.code record.guest_key %}{% else %}{% url 'calc:edit_score_record' item.code record.id %}{% endif %}">수정</a><form method="post" action="{% if is_guest %}{% url 'calc:guest_delete_score_record' item.code record.guest_key %}{% else %}{% url 'calc:delete_score_record' record.id %}{% endif %}" data-confirm="이 항목을 삭제할까요? 점수도 다시 계산됩니다."{% if is_guest %} data-guest-state-form{% endif %}>{% csrf_token %}<button type="submit">삭제</button></form></div>
+              </article>
+            {% empty %}<div class="empty-state"><strong>아직 입력한 항목이 없습니다.</strong><p>{% if is_guest %}아래 입력폼에서 계산할 내용을 추가하세요.{% else %}아래에서 첫 기록을 추가하거나 이 항목이 해당 없음을 표시할 수 있습니다.{% endif %}</p></div>{% endfor %}
+          </div>
+        </section>
+
+        {% if item.manual_checks %}
+          <section class="rule-notes" aria-label="매뉴얼 기준 확인 사항"><div class="section-heading"><div><span class="eyebrow">{{ item.manual_label }}</span><h2>입력 전에 확인해 주세요</h2></div></div><ul>{% for check in item.manual_checks %}<li>{{ check }}</li>{% endfor %}</ul></section>
+        {% endif %}
+
+        <section class="form-card" id="record-form">
+          <div class="section-heading"><div><span class="eyebrow">{% if editing_record %}입력 수정{% elif is_guest %}새 계산 항목{% else %}새 기록{% endif %}</span><h2>{% if editing_record %}입력값을 고쳐주세요{% elif is_guest %}계산할 내용을 입력하세요{% else %}기록을 추가하세요{% endif %}</h2></div>{% if editing_record %}<a href="{% if is_guest %}{% url 'calc:guest_score_item' item.code %}{% else %}{% url 'calc:score_item' item.code %}{% endif %}">수정 취소</a>{% endif %}</div>
+          <form method="post" class="record-form" data-record-form{% if is_guest %} data-guest-state-form{% endif %}>
+            {% csrf_token %}{% if is_guest %}<input type="hidden" name="action" value="record_form">{% endif %}{{ form.non_field_errors }}
+            <div class="form-grid">
+              {% for field in form %}
+                <div class="form-field {% if field.field.widget.input_type == 'checkbox' %}checkbox-field{% endif %} {% if field.name == 'memo' %}full-span{% endif %}">
+                  {% if field.field.widget.input_type == 'checkbox' %}{{ field }}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<em>*</em>{% endif %}</label>{{ field }}{% endif %}
+                  {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}
+                </div>
+                {% if item.rate_guide and field.name == item.rate_guide.after %}{% include 'calc/new/_rate_guide.html' with guide=item.rate_guide %}{% endif %}
+              {% endfor %}
+            </div>
+            <div class="form-actions"><button class="button" type="submit">{% if editing_record %}{% if is_guest %}수정하여 다시 계산{% else %}수정 내용 저장{% endif %}{% elif is_guest %}계산에 반영{% else %}기록 저장{% endif %}</button></div>
+          </form>
+        </section>
+
+        {% if not is_guest and not status_object %}
+          <form method="post" class="not-applicable-row">
+            {% csrf_token %}<input type="hidden" name="action" value="toggle_not_applicable"><input type="hidden" name="status" value="not_applicable">
+            <div><strong>이 항목에 해당하는 기록이 없나요?</strong><p>항목 목록에 ‘해당 없음’으로 표시해 둘 수 있습니다.</p></div><button class="button secondary small" type="submit">해당 없음으로 표시</button>
+          </form>
+        {% endif %}
+      {% endif %}
+
+      {% if item.notes %}<section class="rule-notes"><span class="eyebrow">인정 기준·유의사항</span><ul>{% for note in item.notes %}<li>{{ note }}</li>{% endfor %}</ul><a href="{% url 'calc:resources' %}{% if is_guest %}?region={{ region.code }}{% endif %}">평정업무 자료에서 자세히 보기 →</a></section>{% endif %}
+      {% if not regional_bonus_disabled %}<nav class="prev-next">{% if previous_item %}<a href="{% if is_guest %}{% url 'calc:guest_score_item' previous_item.code %}{% else %}{% url 'calc:score_item' previous_item.code %}{% endif %}"><small>이전 항목</small><strong>← {{ previous_item.name }}</strong></a>{% else %}<span></span>{% endif %}{% if next_item %}<a class="next" href="{% if is_guest %}{% url 'calc:guest_score_item' next_item.code %}{% else %}{% url 'calc:score_item' next_item.code %}{% endif %}"><small>다음 항목</small><strong>{{ next_item.name }} →</strong></a>{% endif %}</nav>{% endif %}
+    </div>
+  </div>
+  {% if is_guest %}
+    {{ guest_storage|json_script:"guest-calculator-state" }}
+    <form method="post" action="" data-guest-hydrate hidden>{% csrf_token %}<input type="hidden" name="action" value="hydrate"><input type="hidden" name="guest_payload"></form>
+  {% endif %}
+  </div>
+{% endblock %}

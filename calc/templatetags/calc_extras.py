@@ -15,6 +15,13 @@ def dict_get(mapping, key):
 
 
 @register.filter
+def max_score_label(value):
+    """Show a limit with one decimal place, or up to three when it needs them."""
+    text = f"{value:.3f}".rstrip("0")
+    return f"{text}0" if text.endswith(".") else text
+
+
+@register.filter
 def item_name(item_code, region_code=None):
     try:
         item = get_ruleset(region_code).ITEM_BY_CODE.get(item_code)
