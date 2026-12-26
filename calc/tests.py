@@ -9,7 +9,7 @@ from django.urls import reverse
 
 from django.conf import settings
 
-from .scoring.regions.jeonnam.v2026.catalog import CATEGORIES, ITEMS, ITEM_BY_CODE
+from .scoring.regions.jeonnam.v2027.catalog import CATEGORIES, ITEMS, ITEM_BY_CODE
 from .models import (
     ItemStatus,
     KoreanHistoryQualification,
@@ -75,12 +75,12 @@ class CalculationTests(TestCase):
 
     def test_work_performance_selects_best_three_of_five_recent_years(self):
         for year, score in [
-            (2025, 80),
-            (2024, 99),
-            (2023, 70),
-            (2022, 98),
-            (2021, 97),
-            (2020, 100),
+            (2026, 80),
+            (2025, 99),
+            (2024, 70),
+            (2023, 98),
+            (2022, 97),
+            (2021, 100),
         ]:
             self.create_record(
                 "work_performance",
@@ -89,7 +89,7 @@ class CalculationTests(TestCase):
         records = list(ScoreRecord.objects.filter(item_code="work_performance"))
         self.assertEqual(
             [int(record.input_data["year"]) for record in selected_work_performance_records(records)],
-            [2024, 2022, 2021],
+            [2025, 2023, 2022],
         )
         self.assertEqual(
             calculate_item_score(self.user, "work_performance", self.portfolio),
@@ -324,12 +324,15 @@ class FlowTests(TestCase):
         response = self.client.get(
             reverse("calc:score_item", args=["jeonnam_rural"])
         )
-        self.assertContains(response, "농어촌교육진흥학교 급지별 평정표")
+        self.assertContains(response, "농어촌교육진흥학교·시지역균형발전학교 급지별 평정표")
         self.assertContains(response, "1995.1.1. ~ 2013.2.28.")
         self.assertContains(response, "2013.3.1. ~ 2026.2.28.")
         self.assertContains(response, "0.0119")
         self.assertContains(response, "0.00027")
-        self.assertContains(response, "추가경력점 0.15점")
+        self.assertContains(response, "2026.3.1. ~ 2027.2.28.")
+        self.assertContains(response, "0.0114")
+        self.assertContains(response, "두 학교 유형 합산 1.0점")
+        self.assertNotContains(response, "추가경력점")
         self.assertContains(response, 'class="rural-score-guide full-span"')
 
     def test_leadership_form_shows_pdf_rate_table_below_variant(self):
@@ -387,7 +390,7 @@ class FlowTests(TestCase):
         self.assertContains(response, "최고 성적 반영", count=1)
         self.assertContains(response, "이수실적 반영 · 6점", count=2)
         self.assertContains(response, "5.7000")
-        self.assertContains(response, "최근 10년 2개월 이내")
+        self.assertContains(response, "최근 10년 이내")
 
         response = self.client.post(
             item_url,
@@ -459,9 +462,11 @@ class FlowTests(TestCase):
                 self.assertEqual(self.client.get(reverse(route_name)).status_code, 200)
 
     def test_official_manual_file_is_packaged(self):
-        manual_path = settings.BASE_DIR / "calc" / "static" / "calc" / "manuals" / "jeonnam-2026.pdf"
-        self.assertTrue(manual_path.is_file())
-        self.assertGreater(manual_path.stat().st_size, 0)
+        for year in (2026, 2027):
+            with self.subTest(year=year):
+                manual_path = settings.BASE_DIR / "calc" / "static" / "calc" / "manuals" / f"jeonnam-{year}.pdf"
+                self.assertTrue(manual_path.is_file())
+                self.assertGreater(manual_path.stat().st_size, 0)
 
     def test_account_deletion_requires_confirmation_phrase(self):
         response = self.client.post(

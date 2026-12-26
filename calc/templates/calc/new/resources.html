@@ -7,6 +7,7 @@
     <div><span class="eyebrow">현재 적용 기준</span><h2>{{ rule_year }}년 {{ region.name }} 교육공무원 승진후보자 평정업무</h2><dl><div><dt>평정 기준일</dt><dd>{{ rule_date }}</dd></div><div><dt>순위명부 기준일</dt><dd>{{ roster_date }}</dd></div><div><dt>대상</dt><dd>초등교사 · 교감 자격연수 및 승진 준비</dd></div></dl></div>
     {% if manual_static_path %}<a class="button" href="{% static manual_static_path %}" target="_blank" rel="noopener">공식 매뉴얼 보기</a>{% endif %}
   </section>
+  {% if reference_files %}<section class="rule-notes"><strong>함께 보는 자료</strong><ul>{% for file in reference_files %}<li><a href="{% static file.static_path %}" target="_blank" rel="noopener">{{ file.title }} (PDF)</a><br>{{ file.description }}</li>{% endfor %}</ul></section>{% endif %}
   {% if source_links %}<section class="rule-notes"><ul>{% for source in source_links %}<li><a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.title }}</a></li>{% endfor %}</ul></section>{% endif %}
   <section class="change-cards">{% for note in resource_notes %}<article><span>{{ note.badge }}</span><h2>{{ note.title }}</h2><p>{{ note.description }}</p></article>{% endfor %}</section>
   {% else %}<section class="notice-card muted-card"><span class="notice-icon">i</span><div><h2>{{ region.name }} 지역 자료 준비 중</h2><p>경력·근무성적·연수·공통가산점·선택가산점을 포함한 지역별 계산 기준과 공식 매뉴얼을 준비 중입니다.</p></div></section>{% endif %}

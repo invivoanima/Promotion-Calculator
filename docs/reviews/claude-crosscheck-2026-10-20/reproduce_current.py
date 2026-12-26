@@ -16,7 +16,11 @@ import django
 django.setup()
 
 from calc.models import ScoreRecord
+from calc.scoring.registry import ACTIVE_RULE_YEARS
 from calc.services import calculate_item_score_from_records, score_summary_from_records
+
+# 2026년 규칙을 재현한다. 앱의 전남 기본 연도는 2027년이다.
+ACTIVE_RULE_YEARS["jeonnam"] = 2026
 
 
 def record(code, variant="", start=None, end=None, event=None, **data):

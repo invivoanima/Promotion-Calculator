@@ -9,10 +9,11 @@ REGION_CODES = (
     "gyeonggi", "gangwon", "chungbuk", "chungnam", "jeonbuk", "jeonnam",
     "gyeongbuk", "gyeongnam", "jeju",
 )
-ACTIVE_RULE_YEARS = {code: 2026 for code in REGION_CODES}
+ACTIVE_RULE_YEARS = {**{code: 2026 for code in REGION_CODES}, "jeonnam": 2027}
 RULE_MODULES = {
     (code, 2026): f"calc.scoring.regions.{code}.v2026" for code in REGION_CODES
 }
+RULE_MODULES["jeonnam", 2027] = "calc.scoring.regions.jeonnam.v2027"
 
 
 class RulesUnavailable(ValueError):
@@ -25,6 +26,12 @@ class RulesUnavailable(ValueError):
 def rules_available(region_code, year=None):
     year = year if year is not None else ACTIVE_RULE_YEARS.get(region_code)
     return (region_code, year) in RULE_MODULES
+
+
+def earlier_rule_years(region_code):
+    """Registered years before the active one, newest first."""
+    active = ACTIVE_RULE_YEARS.get(region_code, 0)
+    return sorted((year for code, year in RULE_MODULES if code == region_code and year < active), reverse=True)
 
 
 @lru_cache(maxsize=None)

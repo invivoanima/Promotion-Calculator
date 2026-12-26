@@ -44,8 +44,8 @@ def input_summary(record):
     except RulesUnavailable:
         item = {}
     variant = data.get("variant")
-    choices = item.get("fields", {}).get("variant", {}).get("choices", [])
-    choice_map = dict(choices)
+    variant_field = item.get("fields", {}).get("variant", {})
+    choice_map = dict(variant_field.get("retired_choices", []) + variant_field.get("choices", []))
     if variant:
         parts.append(choice_map.get(variant, variant))
     if data.get("year"):

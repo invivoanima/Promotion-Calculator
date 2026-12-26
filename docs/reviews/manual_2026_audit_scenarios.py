@@ -31,7 +31,9 @@ from calc.services import (
 )
 
 
-# Select the audited region explicitly; the service no longer assumes Jeonnam.
+# Select the audited region and year explicitly; Jeonnam now uses 2027 in the app.
+from calc.scoring.registry import ACTIVE_RULE_YEARS
+ACTIVE_RULE_YEARS["jeonnam"] = 2026
 from functools import partial
 calculate_record_score = partial(calculate_record_score, region_code="jeonnam")
 calculate_item_score_from_records = partial(calculate_item_score_from_records, region_code="jeonnam")

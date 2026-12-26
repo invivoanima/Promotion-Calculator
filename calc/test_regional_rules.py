@@ -14,13 +14,13 @@ from django.urls import reverse
 from .forms import ScoreRecordInputForm
 from .models import Profile, RegionPortfolio, ScoreRecord
 from .scoring import registry
-from .scoring.regions.jeonnam import v2026 as jeonnam
+from .scoring.regions.jeonnam import v2027 as jeonnam
 from .services import calculate_record_score, score_summary, score_summary_from_records
 
 
 class RegistryTests(SimpleTestCase):
     def test_unknown_region_or_year_never_uses_jeonnam(self):
-        for region, year in [("invalid", None), ("invalid", 2026), ("jeonnam", 2027)]:
+        for region, year in [("invalid", None), ("invalid", 2026), ("jeonnam", 2028)]:
             with self.subTest(region=region, year=year):
                 self.assertFalse(registry.rules_available(region, year))
                 with self.assertRaises(registry.RulesUnavailable):
@@ -38,9 +38,9 @@ class RegistryTests(SimpleTestCase):
             "career", "work", "training", "common_bonus", "regional_bonus",
         })
         for module in jeonnam.CATEGORY_MODULES.values():
-            self.assertTrue(module.__name__.startswith("calc.scoring.regions.jeonnam.v2026."))
+            self.assertTrue(module.__name__.startswith("calc.scoring.regions.jeonnam.v2027."))
         for item in jeonnam.ITEMS:
-            self.assertEqual((item["rule_region"], item["rule_year"]), ("jeonnam", 2026))
+            self.assertEqual((item["rule_region"], item["rule_year"]), ("jeonnam", 2027))
 
 
 class RegionalRoutingTests(TestCase):
@@ -154,8 +154,8 @@ class RegionalRoutingTests(TestCase):
 
     def test_legacy_guest_state_is_only_imported_for_jeonnam(self):
         response = self.client.get(reverse("calc:guest_score_index"))
-        self.assertContains(response, 'data-guest-local-key="promotionCalculator.guestRecords.v1.jeonnam.2026"')
-        self.assertContains(response, 'data-guest-legacy-key="promotionCalculator.guestRecords.v1"')
+        self.assertContains(response, 'data-guest-local-key="promotionCalculator.guestRecords.v1.jeonnam.2027"')
+        self.assertContains(response, 'data-guest-legacy-key="promotionCalculator.guestRecords.v1.jeonnam.2026 promotionCalculator.guestRecords.v1"')
 
     def test_other_region_portfolios_are_rejected(self):
         record = ScoreRecord(
@@ -167,7 +167,7 @@ class RegionalRoutingTests(TestCase):
         with self.assertRaises(ValueError):
             score_summary_from_records({record.item_code: [record]}, region_code="seoul")
 
-    @patch.dict(registry.RULE_MODULES, {("jeonnam", 2026): "calc.scoring.regions.jeonnam.v2026"}, clear=True)
+    @patch.dict(registry.RULE_MODULES, {("jeonnam", 2027): "calc.scoring.regions.jeonnam.v2027"}, clear=True)
     def test_unavailable_region_blocks_common_and_career_inputs(self):
         registry.get_ruleset.cache_clear()
         self.client.force_login(self.user)
@@ -180,7 +180,7 @@ class RegionalRoutingTests(TestCase):
                 self.assertEqual(response.status_code, 403)
         self.assertFalse(ScoreRecord.objects.exists())
 
-    @patch.dict(registry.RULE_MODULES, {("jeonnam", 2026): "calc.scoring.regions.jeonnam.v2026"}, clear=True)
+    @patch.dict(registry.RULE_MODULES, {("jeonnam", 2027): "calc.scoring.regions.jeonnam.v2027"}, clear=True)
     def test_unavailable_guest_region_never_hydrates_with_jeonnam(self):
         registry.get_ruleset.cache_clear()
         self.client.post(reverse("calc:region_select"), {"region": "busan", "action": "view"})

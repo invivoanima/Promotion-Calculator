@@ -54,11 +54,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const guestRoot = document.querySelector("[data-guest-calculator]");
   if (guestRoot) {
     const storageKey = guestRoot.dataset.guestLocalKey;
-    const legacyStorageKey = guestRoot.dataset.guestLegacyKey;
+    const legacyStorageKeys = (guestRoot.dataset.guestLegacyKey || "").split(" ").filter(Boolean);
 
     const readGuestState = () => {
       try {
-        const raw = window.localStorage.getItem(storageKey) ?? (legacyStorageKey ? window.localStorage.getItem(legacyStorageKey) : null);
+        const savedKey = [storageKey, ...legacyStorageKeys].find((key) => window.localStorage.getItem(key) !== null);
+        const raw = savedKey ? window.localStorage.getItem(savedKey) : null;
         const parsed = raw ? JSON.parse(raw) : {};
         return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
       } catch (error) {
@@ -120,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
     resetButton?.addEventListener("click", () => {
       if (!window.confirm("이 브라우저에 저장된 계산값을 모두 삭제할까요?")) return;
       window.localStorage.removeItem(storageKey);
-      if (legacyStorageKey) window.localStorage.removeItem(legacyStorageKey);
+      legacyStorageKeys.forEach((key) => window.localStorage.removeItem(key));
       window.location.assign(resetButton.dataset.resetUrl);
     });
 

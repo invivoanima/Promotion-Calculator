@@ -13,5 +13,5 @@
       <button class="button" type="submit">자격요건 저장</button>
     </form>
   </section>
-  <section class="rule-notes"><span class="eyebrow">유의사항</span><ul><li>사립학교 정규교원은 인정되지만 기간제교사 재직 중 이수한 연수는 인정되지 않습니다.</li><li>한국사 연수를 연수성적에 활용하려면 연수성적 화면에 별도로 입력해야 합니다.</li><li>2026년 순위명부 작성 기준일은 2026년 3월 31일입니다.</li></ul></section>
+  <section class="rule-notes"><span class="eyebrow">유의사항</span><ul><li>사립학교 정규교원은 인정되지만 기간제교사 재직 중 이수한 연수는 인정되지 않습니다.</li><li>한국사 연수를 연수성적에 활용하려면 연수성적 화면에 별도로 입력해야 합니다.</li>{% if roster_date %}<li>{{ rule_year }}년 순위명부 작성 기준일: {{ roster_date }}</li>{% endif %}</ul></section>
 {% endblock %}

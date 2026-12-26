@@ -10,7 +10,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase
 from django.urls import reverse
 
-from .scoring.regions.jeonnam.v2026.catalog import ITEM_BY_CODE
+from .scoring.regions.jeonnam.v2027.catalog import ITEM_BY_CODE
 from .models import Profile, RegionPortfolio, ScoreRecord
 from .services import calculate_record_score, score_summary
 

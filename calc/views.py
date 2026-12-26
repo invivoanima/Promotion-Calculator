@@ -25,7 +25,7 @@ from .regions import (
     REGIONS,
     REGION_BY_CODE,
 )
-from .scoring.registry import get_ruleset, rules_available
+from .scoring.registry import earlier_rule_years, get_ruleset, rules_available
 from .forms import (
     KoreanHistoryForm,
     LoginForm,
@@ -266,6 +266,14 @@ def _guest_storage_key(region_code):
     return f"{GUEST_SCORE_LOCAL_KEY}.{region_code}.{get_ruleset(region_code).RULE_YEAR}"
 
 
+def _guest_fallback_keys(region_code):
+    """Older browser keys to read, newest first, until this year's key exists."""
+    keys = [f"{GUEST_SCORE_LOCAL_KEY}.{region_code}.{year}" for year in earlier_rule_years(region_code)]
+    if region_code == "jeonnam":
+        keys.append(GUEST_SCORE_LOCAL_KEY)
+    return " ".join(keys)
+
+
 def _rules_pending_response(request, region_code):
     return render(request, "calc/new/rules_pending.html", {
         "region": REGION_BY_CODE[region_code],
@@ -450,7 +458,7 @@ def guest_score_index(request, category_code=None):
             "guest_storage": storage,
             "guest_hydrated": request.method == "POST",
             "guest_local_key": _guest_storage_key(region_code),
-            "guest_legacy_key": GUEST_SCORE_LOCAL_KEY if region_code == "jeonnam" else "",
+            "guest_legacy_key": _guest_fallback_keys(region_code),
         },
     )
 
@@ -570,7 +578,7 @@ def guest_score_item(request, item_code, record_key=None):
             "guest_storage": storage,
             "guest_hydrated": request.method == "POST",
             "guest_local_key": _guest_storage_key(region_code),
-            "guest_legacy_key": GUEST_SCORE_LOCAL_KEY if region_code == "jeonnam" else "",
+            "guest_legacy_key": _guest_fallback_keys(region_code),
         },
     )
 
@@ -898,10 +906,18 @@ def korean_history(request):
         form.save()
         messages.success(request, "한국사 자격요건을 저장했습니다.")
         return redirect("calc:korean_history")
+    region = _viewed_region(request, profile)
+    rules = get_ruleset(region) if rules_available(region) else None
     return render(
         request,
         "calc/new/korean_history.html",
-        {"profile": profile, "qualification": qualification, "form": form},
+        {
+            "profile": profile,
+            "qualification": qualification,
+            "form": form,
+            "rule_year": rules.RULE_YEAR if rules else None,
+            "roster_date": rules.ROSTER_DATE if rules else None,
+        },
     )
 
 
@@ -978,6 +994,7 @@ def resources(request):
             "roster_date": rules.ROSTER_DATE if rules else None,
             "region_implemented": rules is not None,
             "manual_static_path": getattr(rules, "MANUAL_STATIC_PATH", ""),
+            "reference_files": getattr(rules, "REFERENCE_FILES", []),
             "resource_notes": getattr(rules, "RESOURCE_NOTES", []),
             "source_links": getattr(rules, "SOURCE_LINKS", []),
         },

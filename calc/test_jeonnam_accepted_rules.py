@@ -1,14 +1,15 @@
-"""Accepted manual corrections, without bundling deferred review proposals."""
+"""Accepted 2026 manual corrections, kept against the 2026 module after 2027 became active."""
 import json
 from datetime import date
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from .models import Profile, RegionPortfolio, ScoreRecord
-from .scoring.registry import get_ruleset
+from .scoring.registry import ACTIVE_RULE_YEARS, get_ruleset
 from .services import calculate_item_score, calculate_item_score_from_records, calculate_record_score, score_summary, score_summary_from_records
 
 
@@ -28,6 +29,10 @@ def research_records():
     }
 
 
+use_2026_rules = patch.dict(ACTIVE_RULE_YEARS, {"jeonnam": 2026})
+
+
+@use_2026_rules
 class AcceptedJeonnamRulesTests(SimpleTestCase):
     def test_all_six_career_grades_receive_full_period_scores(self):
         for variant, start, expected in [
@@ -99,6 +104,7 @@ class AcceptedJeonnamRulesTests(SimpleTestCase):
         self.assertEqual(score_summary_from_records({}, region_code="jeonnam")["total"], 0)
 
 
+@use_2026_rules
 class AcceptedJeonnamPageTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="accepted-rules")
