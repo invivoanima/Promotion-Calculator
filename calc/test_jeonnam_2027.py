@@ -33,7 +33,7 @@ def notice(entry):
 
 class Jeonnam2027RulesTests(SimpleTestCase):
     def test_only_reviewed_regions_move_to_2027(self):
-        self.assertEqual({code for code in REGION_CODES if ACTIVE_RULE_YEARS[code] != 2026}, {"daejeon", "jeonnam"})
+        self.assertEqual({code for code in REGION_CODES if ACTIVE_RULE_YEARS[code] != 2026}, {"daejeon", "jeonnam", "sejong"})
         rules = get_ruleset("jeonnam")
         self.assertEqual((rules.RULE_YEAR, rules.RULE_DATE, rules.ROSTER_DATE), (2027, "2027. 2. 28.", "2027. 3. 31."))
         self.assertEqual(get_ruleset("jeonnam", 2026).RULE_YEAR, 2026)

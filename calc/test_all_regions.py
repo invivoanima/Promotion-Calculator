@@ -21,8 +21,8 @@ from .scoring.registry import get_ruleset, REGION_CODES
 from .services import calculate_item_score_from_records, calculate_record_score, score_summary, score_summary_from_records
 
 
-# 교육청 원문을 반영한 지역(전남·대전)은 각 지역의 테스트에서 확인한다.
-OTHER_REGIONS = [code for code in REGION_CODES if code not in {"jeonnam", "daejeon"}]
+# 교육청 원문을 반영한 지역(전남·대전·세종)은 각 지역의 테스트에서 확인한다.
+OTHER_REGIONS = [code for code in REGION_CODES if code not in {"jeonnam", "daejeon", "sejong"}]
 EXAMPLES = {
     "career_history": {"institution": "예시학교", "start_date": "2025-03-01", "end_date": "2026-02-28", "variant": "base_ga"},
     "work_performance": {"year": "2025", "value": "90"},
