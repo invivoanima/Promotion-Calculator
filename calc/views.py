@@ -394,11 +394,15 @@ def region_select(request):
             messages.info(request, f"{REGION_BY_CODE[region]['name']} 참고 계산을 열었습니다.")
         return redirect("calc:score_index")
 
+    primary_region = profile.region if profile else None
+    # 내 지역을 구역의 맨 앞에 두고 나머지는 기존 순서를 유지한다.
+    ordered_regions = sorted(REGIONS, key=lambda region: region["code"] != primary_region)
     return render(
         request,
         "calc/new/region_select.html",
         {
-            "regions": REGIONS,
+            "bonus_regions": [r for r in ordered_regions if r["regional_bonus_available"]],
+            "basic_regions": [r for r in ordered_regions if not r["regional_bonus_available"]],
             "symbol_sources": SYMBOL_SOURCES,
             "profile": profile,
             "selected_region": request.session.get("view_region"),

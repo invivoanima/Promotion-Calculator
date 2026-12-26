@@ -2,35 +2,31 @@
 {% load static %}
 {% block title %}지역 선택 · 승진점수 계산기{% endblock %}
 {% block content %}
-  <header class="page-heading centered">
-    <span class="eyebrow">지역별 평정 기준</span>
+  <header class="page-heading region-heading">
     <h1>어느 지역의 기준을 확인할까요?</h1>
-    <p>내 지역을 선택하면 해당 지역의 입력·계산 모듈을 사용합니다. ‘전체 이용 가능’ 표시가 있는 지역은 교육청 평정 자료를 기준으로 선택가산점까지 계산합니다. 그 밖의 지역은 선택가산점을 제외한 기본 계산을 제공하며, 교육청 원문 대조 여부는 각 지역 안내에서 확인할 수 있습니다.</p>
+    <p>가산점까지 입력된 지역은 전체 점수를, 아직 없는 지역은 기본 점수만 계산합니다.</p>
   </header>
-  <div class="region-grid">
-    {% for region in regions %}
-      <article class="region-card {% if not region.implemented %}pending{% endif %} {% if profile.region == region.code %}primary{% endif %}">
-        <div class="region-card-top">
-          <span class="region-symbol"><img src="{% static region.symbol.image %}" alt="{{ region.symbol.office }} 심볼"></span>
-          {% if profile.region == region.code %}<span class="badge success">내 지역</span>{% elif selected_region == region.code %}<span class="badge">선택한 지역</span>{% elif region.regional_bonus_available %}<span class="badge">전체 이용 가능</span>{% elif region.implemented %}<span class="badge">선택가산점 제외 이용 가능</span>{% else %}<span class="badge muted">전체 계산 기준 준비 중</span>{% endif %}
-        </div>
-        <h2>{{ region.name }}</h2>
-        <p>{% if region.regional_bonus_available %}초등교사 · {{ region.rule_year }}년 전체 기준 이용 가능{% elif region.implemented %}초등교사 · {{ region.rule_year }}년 경력·근무성적·연수·공통가산점 기본 계산<br>교육청 원문 대조 전 · 선택가산점 준비 중{% else %}지역별 전체 계산 기준 준비 중{% endif %}</p>
-        <form method="post">
-          {% csrf_token %}<input type="hidden" name="region" value="{{ region.code }}">
-          {% if request.user.is_authenticated and not profile.region %}
-            <button class="button full" name="action" value="set_primary">내 지역으로 설정하고 시작</button>
-          {% elif request.user.is_authenticated and profile.region == region.code %}
-            <button class="button full" name="action" value="view">내 대시보드 열기</button>
-          {% elif request.user.is_authenticated %}
-            <button class="button secondary full" name="action" value="view">참고 계산으로 열기</button>
-            <button class="text-button" name="action" value="set_primary">내 지역으로 변경</button>
-          {% else %}
-            <button class="button secondary full" name="action" value="view">이 지역으로 계산해보기</button>
-          {% endif %}
-        </form>
-      </article>
-    {% endfor %}
-  </div>
+  <section class="region-section has-bonus">
+    <div class="region-section-heading">
+      <span class="region-section-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.4 3.4L13 4.8"/></svg></span>
+      <h2>가산점까지 입력된 지역 <small>{{ bonus_regions|length }}곳</small></h2>
+      <p>지역 이름 옆은 입력된 기준 연도입니다.</p>
+    </div>
+    <ul class="region-list">
+      {% for region in bonus_regions %}{% include 'calc/new/_region_item.html' %}{% endfor %}
+    </ul>
+  </section>
+  {% if basic_regions %}
+  <section class="region-section">
+    <div class="region-section-heading">
+      <span class="region-section-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8"/></svg></span>
+      <h2>가산점이 아직 없는 지역 <small>{{ basic_regions|length }}곳</small></h2>
+      <p>교육청 원문 대조 전이라, 선택가산점을 뺀 기본 점수만 {{ basic_regions.0.rule_year }}년 법령 기준으로 계산합니다.</p>
+    </div>
+    <ul class="region-list">
+      {% for region in basic_regions %}{% include 'calc/new/_region_item.html' %}{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
   <p class="region-symbol-sources">교육청 심볼은 지역을 알아보기 쉽게 표시한 것이며, 이 사이트는 교육청이 운영하거나 보증하지 않습니다. 심볼 출처: {% for symbol in symbol_sources %}<a href="{{ symbol.source_url }}" target="_blank" rel="noopener noreferrer">{{ symbol.office }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
 {% endblock %}

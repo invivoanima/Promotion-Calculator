@@ -284,6 +284,28 @@ class FlowTests(TestCase):
                 self.assertContains(response, f'alt="{symbol["office"]} 심볼"')
                 self.assertContains(response, f'>{symbol["office"]}</a>', count=1)
 
+    def test_region_selection_separates_regions_by_bonus_and_shows_year(self):
+        response = self.client.get(reverse("calc:region_select"))
+        bonus, basic = response.context["bonus_regions"], response.context["basic_regions"]
+        self.assertCountEqual([r["code"] for r in bonus + basic], [r["code"] for r in REGIONS])
+        self.assertTrue(all(r["regional_bonus_available"] for r in bonus))
+        self.assertFalse(any(r["regional_bonus_available"] for r in basic))
+        self.assertContains(response, 'class="region-year">2027년</span>', count=len(bonus))
+        self.assertContains(response, 'class="region-empty">미입력</span>', count=len(basic))
+        self.assertEqual({r["code"] for r in bonus if r["manual_year"] != r["rule_year"]}, {"seoul", "gangwon"})
+        self.assertContains(response, "2026년 자료로 계산", count=2)
+
+    def test_region_selection_puts_primary_region_first(self):
+        profile = Profile.objects.get(user=self.user)
+        for region, group in (("jeju", "bonus_regions"), ("gyeongnam", "basic_regions")):
+            with self.subTest(region=region):
+                profile.primary_region = profile.area = region
+                profile.save()
+                response = self.client.get(reverse("calc:region_select"))
+                self.assertEqual(response.context[group][0]["code"], region)
+                self.assertContains(response, 'class="region-mine">내 지역</span>', count=1)
+                self.assertContains(response, ">내 지역으로 변경</button>", count=len(REGIONS) - 1)
+
     def test_public_main_actions_point_to_registration_and_calculator(self):
         self.client.logout()
         response = self.client.get(reverse("calc:welcome"))

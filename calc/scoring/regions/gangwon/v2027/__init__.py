@@ -31,6 +31,8 @@ SUMMARY_ADJUSTED_ITEMS = {"gangwon_rural", "gangwon_designated_school", "gangwon
 GUEST_FALLBACK_EXCLUDED_ITEMS = ("training_qualification",)
 SCORE_ITEM_TEMPLATE = "calc/new/region_score_item.html"
 MANUAL_STATIC_PATH = ""
+# 2027년판 편람이 나오기 전이라 2026년 자료로 계산한다. 지역 선택 화면에 표시한다.
+MANUAL_YEAR = 2026
 RESOURCE_NOTES = [
     {"badge": "근거 자료", "title": "2026 교육공무원 인사실무편람", "description": "강원특별자치도교육청이 발행한 인사실무편람을 기준으로 계산합니다. 경력 306쪽, 연수성적 316쪽, 가산점 321쪽, 가산점 기준표 514쪽부터 확인할 수 있습니다."},
     {"badge": "확인 필요", "title": "2027년 기준 적용", "description": "편람은 2026년에 발행되어 2026.2.28. 평정을 예로 듭니다. 같은 배점을 2027.2.28. 평정에 적용했으므로 2027년판이 나오면 바뀐 내용이 있는지 확인해주세요."},

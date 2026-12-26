@@ -28,6 +28,8 @@ SUMMARY_ADJUSTED_ITEMS = set(DESIGNATED_ITEMS)
 GUEST_FALLBACK_EXCLUDED_ITEMS = ("training_qualification",)
 SCORE_ITEM_TEMPLATE = "calc/new/region_score_item.html"
 MANUAL_STATIC_PATH = ""
+# 2027년판 매뉴얼이 나오기 전이라 2026년 자료로 계산한다. 지역 선택 화면에 표시한다.
+MANUAL_YEAR = 2026
 RESOURCE_NOTES = [
     {"badge": "근거 자료", "title": "2026 교육공무원 인사실무 매뉴얼", "description": "서울특별시교육청이 2026년 2월에 발행한 매뉴얼을 기준으로 계산합니다. 경력 395쪽, 근무성적 404쪽, 연수성적 418쪽, 가산점 430쪽, 가산점 배점표 435쪽부터 확인할 수 있습니다. 2027년 매뉴얼이 나오면 달라진 내용을 다시 확인해야 합니다."},
     {"badge": "변경", "title": "자격연수 성적", "description": "교감 자격연수 응시대상자 순위명부 기준으로 바꾸어 1급 정교사 자격연수 성적에 0.025 계수를 적용합니다. 이전에 입력한 교감 자격연수 성적은 점수에 넣지 않으므로 1급 정교사 성적을 입력해주세요."},

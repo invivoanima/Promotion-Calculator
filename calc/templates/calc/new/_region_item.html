@@ -1,0 +1,22 @@
+{% load static %}
+<li class="region-item{% if profile.region == region.code %} primary{% endif %}">
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="region" value="{{ region.code }}">
+    <span class="region-symbol"><img src="{% static region.symbol.image %}" alt="{{ region.symbol.office }} 심볼"></span>
+    <div class="region-item-info{% if not profile.region or profile.region == region.code %} alone{% endif %}">
+      <div class="region-item-name"><h3>{{ region.name }}</h3>{% if region.regional_bonus_available %}<span class="region-year">{{ region.rule_year }}년</span>{% else %}<span class="region-empty">미입력</span>{% endif %}</div>
+      {% if region.regional_bonus_available and region.manual_year != region.rule_year %}<small>{{ region.manual_year }}년 자료로 계산</small>{% endif %}
+      {% if profile.region == region.code %}<span class="region-mine">내 지역</span>{% elif selected_region == region.code %}<span class="region-mine">선택한 지역</span>{% endif %}
+    </div>
+    {% if request.user.is_authenticated and not profile.region %}
+      <button class="button" name="action" value="set_primary" aria-label="{{ region.name }} 내 지역으로 설정하고 시작"><span class="region-label-full">내 지역으로 설정</span><span class="region-label-short">설정</span></button>
+    {% elif request.user.is_authenticated and profile.region == region.code %}
+      <button class="button" name="action" value="view" aria-label="{{ region.name }} 대시보드 열기"><span class="region-label-full">대시보드 열기</span><span class="region-label-short">열기</span></button>
+    {% elif request.user.is_authenticated %}
+      <button class="region-change" name="action" value="set_primary" aria-label="{{ region.name }} 내 지역으로 변경">내 지역으로 변경</button>
+      <button class="button secondary" name="action" value="view" aria-label="{{ region.name }} {% if region.regional_bonus_available %}참고{% else %}기본{% endif %} 계산 열기"><span class="region-label-full">{% if region.regional_bonus_available %}참고{% else %}기본{% endif %} 계산</span><span class="region-label-short">열기</span></button>
+    {% else %}
+      <button class="button secondary" name="action" value="view" aria-label="{{ region.name }} 계산해보기 열기"><span class="region-label-full">계산해보기</span><span class="region-label-short">열기</span></button>
+    {% endif %}
+  </form>
+</li>

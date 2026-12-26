@@ -30,6 +30,7 @@ for region in REGIONS:
     rules = get_ruleset(region["code"]) if region["implemented"] else None
     region["regional_bonus_available"] = getattr(rules, "REGIONAL_BONUS_AVAILABLE", False)
     region["verification_status"] = getattr(rules, "VERIFICATION_STATUS", "unavailable")
+    region["manual_year"] = getattr(rules, "MANUAL_YEAR", region["rule_year"])
     region["rule_notice"] = getattr(rules, "RULE_NOTICE", "")
 
 REGION_BY_CODE = {region["code"]: region for region in REGIONS}
