@@ -65,6 +65,14 @@ def selected_training_job_records(records):
         decimal_value((record.input_data or {}).get("value")), record.event_date or date.min,
         getattr(record, "id", None) or 0), reverse=True)[:3]
 
+def assessment_year(day):
+    """2026 Gyeongnam manual p. 4: calendar years to 2015, then 2016.1.1.~2017.2.28., then school years."""
+    if day <= date(2015, 12, 31):
+        return day.year
+    if day <= date(2017, 2, 28):
+        return 2016
+    return day.year if day.month >= 3 else day.year - 1
+
 def selected_research_records(records):
     competitions = {}
     degrees = []
@@ -73,7 +81,7 @@ def selected_research_records(records):
         if variant in {"score_3", "score_1_5", "score_1"}:
             degrees.append(record)
         elif record.event_date:
-            year = record.event_date.year - (record.event_date.month < 3)
+            year = assessment_year(record.event_date)
             if year not in competitions or record.calculated_score > competitions[year].calculated_score:
                 competitions[year] = record
     selected = list(competitions.values())

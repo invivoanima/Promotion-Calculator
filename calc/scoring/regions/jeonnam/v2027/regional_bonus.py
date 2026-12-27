@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from calc.scoring.utils import decimal_value
 from .periods import (
-    ASSESSMENT_DATE, assessed_period_score, event_notice, is_after_assessment, period_notice, period_score_in_windows,
+    ASSESSMENT_DATE, assessed_period_score, event_notice, period_notice, period_score_in_windows,
 )
 from .precision import ZERO, rounded
 from .catalog import ITEM_BY_CODE
@@ -42,6 +42,9 @@ DIRECT_VARIANT_SCORES = {'jeonnam_professional_activity': {'class_award': '0.25'
                                    'competition_gold': '0.25',
                                    'competition_silver': '0.1875',
                                    'competition_bronze': '0.125',
+                                   'competition_science_gold': '0.25',
+                                   'competition_science_silver': '0.1875',
+                                   'competition_science_bronze': '0.125',
                                    'certificate_1': '0.3',
                                    'certificate_2': '0.2',
                                    'certificate_3': '0.1'},
@@ -49,6 +52,7 @@ DIRECT_VARIANT_SCORES = {'jeonnam_professional_activity': {'class_award': '0.25'
 
 # First recognized dates of the period-based items.
 PERIOD_STARTS = {
+    "jeonnam_leadership": {"leadership_supplement": date(2016, 3, 1)},
     "jeonnam_designated_research": {"superintendent": date(1973, 1, 1), "district": date(2002, 3, 1)},
     "jeonnam_residence": {"solo": date(2012, 6, 1), "family": date(2012, 6, 1)},
 }
@@ -66,10 +70,13 @@ CITY_MAX = Decimal("1.0")
 RURAL_COMBINED_MAX = Decimal("1.0")
 PROFESSIONAL_VARIANT_GROUP = {
     "regular": "legacy_regular",
-    "ga": "ga", "na": "na", "da": "da", "ra": "ra", "ah": "ah",
+    "ga": "ga", "da": "da", "ah": "ah",
+    "na_subject": "na", "na_multigrade": "na", "na_vice_principal": "na", "na": "na",
+    "ra_gifted": "ra", "ra_invention": "ra", "ra": "ra",
     "student_teacher": "ma", "youth": "ba",
     "class_award": "ja", "it_certificate": "cha",
     "competition_gold": "ta", "competition_silver": "ta", "competition_bronze": "ta",
+    "competition_science_gold": "ta", "competition_science_silver": "ta", "competition_science_bronze": "ta",
     "hospital": "pa",
     "special_school": "ha", "special_class": "ha", "integrated_class": "ha",
     "certificate_1": "geo", "certificate_2": "geo", "certificate_3": "geo",
@@ -82,6 +89,48 @@ PROFESSIONAL_GROUP_CAPS = {
 PROFESSIONAL_DEFAULT_CAP = Decimal("0.5")
 PROFESSIONAL_SINGLE_USE_VARIANTS = {"class_award", "it_certificate"}
 PROFESSIONAL_COUNT_VARIANTS = {"school_power", "good_lesson_extra"}
+_ACTIVITY_RATES = ("0.0105", "0.00035")
+# Recognized periods and rates of item 6 (manual pages 40-41).
+PROFESSIONAL_PERIOD_WINDOWS = {
+    "ga": [(date(2002, 3, 1), date(2012, 5, 31), _ACTIVITY_RATES)],
+    "na_subject": [(date(2009, 1, 1), date(2012, 2, 29), _ACTIVITY_RATES)],
+    "na_multigrade": [(date(2009, 1, 1), ASSESSMENT_DATE, _ACTIVITY_RATES)],
+    "na_vice_principal": [(date(2012, 6, 1), ASSESSMENT_DATE, _ACTIVITY_RATES)],
+    "da": [(date(2009, 1, 1), ASSESSMENT_DATE, _ACTIVITY_RATES)],
+    "ra_gifted": [(date(2005, 3, 1), ASSESSMENT_DATE, _ACTIVITY_RATES)],
+    "ra_invention": [(date(2009, 1, 1), ASSESSMENT_DATE, _ACTIVITY_RATES)],
+    "ah": [(date(2009, 1, 1), ASSESSMENT_DATE, _ACTIVITY_RATES)],
+    # Saved records that do not say which activity they are keep the widest period of their group.
+    "na": [(date(2009, 1, 1), ASSESSMENT_DATE, _ACTIVITY_RATES)],
+    "ra": [(date(2005, 3, 1), ASSESSMENT_DATE, _ACTIVITY_RATES)],
+    "regular": [(date(2002, 3, 1), ASSESSMENT_DATE, _ACTIVITY_RATES)],
+    "student_teacher": [(date(2005, 3, 1), ASSESSMENT_DATE, ("0.0315", "0.00105"))],
+    "youth": [
+        (date(2005, 3, 1), date(2012, 5, 31), _ACTIVITY_RATES),
+        (date(2012, 6, 1), ASSESSMENT_DATE, ("0.0053", "0.000177")),
+    ],
+    "hospital": [(date.min, date(2008, 12, 31), ("0.0084", "0.00028"))],
+    "special_school": [(date.min, date(2008, 2, 29), ("0.0084", "0.00028"))],
+    "special_class": [(date.min, date(2008, 2, 29), ("0.0042", "0.00014"))],
+    "integrated_class": [(date.min, date(2008, 2, 29), ("0.0021", "0.00007"))],
+    "leadership_extra": [(date(2016, 3, 1), ASSESSMENT_DATE, ("0.003", "0.0001"))],
+}
+# First and last recognized achievement dates of item 6 (manual pages 40-41).
+PROFESSIONAL_EVENT_PERIODS = {
+    "class_award": (date(2009, 1, 1), date(2011, 12, 31)),
+    "it_certificate": (date(1998, 1, 1), date(2013, 12, 31)),
+    "competition_gold": (date(2005, 3, 1), ASSESSMENT_DATE),
+    "competition_silver": (date(2005, 3, 1), ASSESSMENT_DATE),
+    "competition_bronze": (date(2005, 3, 1), ASSESSMENT_DATE),
+    "competition_science_gold": (date(2009, 1, 1), ASSESSMENT_DATE),
+    "competition_science_silver": (date(2009, 1, 1), ASSESSMENT_DATE),
+    "competition_science_bronze": (date(2009, 1, 1), ASSESSMENT_DATE),
+    "school_power": (date(2014, 7, 1), ASSESSMENT_DATE),
+}
+PROFESSIONAL_RECLASSIFY_NOTICES = {
+    "na": "나목은 활동마다 인정 기간이 달라 구분을 나누었습니다. 수정에서 구분을 다시 선택해주세요. 그전까지는 2009.1.1. 이후 기간을 모두 반영합니다.",
+    "ra": "라목은 활동마다 인정 기간이 달라 구분을 나누었습니다. 수정에서 구분을 다시 선택해주세요. 그전까지는 2005.3.1. 이후 기간을 모두 반영합니다.",
+}
 
 
 def professional_group_scores(records):
@@ -100,10 +149,18 @@ def is_dated_achievement(variant):
     return variant in DIRECT_VARIANT_SCORES["jeonnam_professional_activity"] or variant in PROFESSIONAL_COUNT_VARIANTS
 
 
+def is_recognized_achievement(variant, day):
+    """Undated saved records stay counted until the user enters the date."""
+    if not day:
+        return True
+    start, end = PROFESSIONAL_EVENT_PERIODS.get(variant, (date.min, ASSESSMENT_DATE))
+    return start <= day <= end
+
+
 def _professional_activity_score(record):
     variant = record.input_data.get("variant", "")
     value = decimal_value(record.input_data.get("value"), "1")
-    if is_dated_achievement(variant) and is_after_assessment(record.event_date):
+    if is_dated_achievement(variant) and not is_recognized_achievement(variant, record.event_date):
         return ZERO
     if variant in DIRECT_VARIANT_SCORES["jeonnam_professional_activity"]:
         point = Decimal(DIRECT_VARIANT_SCORES["jeonnam_professional_activity"][variant])
@@ -114,27 +171,7 @@ def _professional_activity_score(record):
         return Decimal("0.02") * value
     if variant == "school_power":
         return Decimal("0.036") * value
-    if variant == "youth":
-        return period_score_in_windows(record, [
-            (date(2005, 3, 1), date(2012, 5, 31), ("0.0105", "0.00035")),
-            (date(2012, 6, 1), ASSESSMENT_DATE, ("0.0053", "0.000177")),
-        ])
-    period_rates = {
-        "regular": ("0.0105", "0.00035"),
-        "ga": ("0.0105", "0.00035"), "na": ("0.0105", "0.00035"),
-        "da": ("0.0105", "0.00035"), "ra": ("0.0105", "0.00035"),
-        "ah": ("0.0105", "0.00035"),
-        "student_teacher": ("0.0315", "0.00105"),
-        "youth": ("0.0053", "0.000177"),
-        "hospital": ("0.0084", "0.00028"),
-        "special_school": ("0.0084", "0.00028"),
-        "special_class": ("0.0042", "0.00014"),
-        "integrated_class": ("0.0021", "0.00007"),
-        "leadership_extra": ("0.003", "0.0001"),
-    }
-    if variant in period_rates:
-        return assessed_period_score(record, period_rates[variant])
-    return ZERO
+    return period_score_in_windows(record, PROFESSIONAL_PERIOD_WINDOWS.get(variant, []))
 
 
 def rural_windows(variant):
@@ -166,6 +203,19 @@ def rural_record_notice(record):
     return period_notice(record)
 
 
+def professional_record_notice(record):
+    variant = (record.input_data or {}).get("variant", "")
+    if is_dated_achievement(variant):
+        if variant in PROFESSIONAL_EVENT_PERIODS and not record.event_date:
+            return "실적일이 없어 인정 기간을 확인하지 못했습니다. 수정에서 실적일을 입력해주세요."
+        return event_notice(record, *PROFESSIONAL_EVENT_PERIODS.get(variant, ()))
+    windows = PROFESSIONAL_PERIOD_WINDOWS.get(variant)
+    if not windows:
+        return period_notice(record)
+    messages = [PROFESSIONAL_RECLASSIFY_NOTICES.get(variant, ""), period_notice(record, windows[0][0], windows[-1][1])]
+    return " ".join(message for message in messages if message)
+
+
 def record_notice(record):
     """Explain which saved dates are outside the recognized period."""
     code = record.item_code
@@ -174,8 +224,8 @@ def record_notice(record):
         return rural_record_notice(record)
     if code == "jeonnam_good_lesson":
         return event_notice(record, GOOD_LESSON_START)
-    if code == "jeonnam_professional_activity" and is_dated_achievement(variant):
-        return event_notice(record)
+    if code == "jeonnam_professional_activity":
+        return professional_record_notice(record)
     return period_notice(record, PERIOD_STARTS.get(code, {}).get(variant))
 
 
@@ -193,6 +243,10 @@ def repeated_single_use_records(records):
 
 
 def validate_input(item, cleaned):
+    if item["code"] == "jeonnam_professional_activity":
+        if cleaned.get("variant") in PROFESSIONAL_EVENT_PERIODS and not cleaned.get("event_date"):
+            return [("event_date", "인정 기간을 확인할 수 있도록 실적일을 입력해주세요.")]
+        return []
     if item["code"] != "jeonnam_rural":
         return []
     variant = cleaned.get("variant")

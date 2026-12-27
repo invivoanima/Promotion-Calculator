@@ -39,8 +39,9 @@ class ProfessionalActivityTests(TestCase):
         # One calendar month plus one day for period records; two units otherwise.
         expected = {
             "regular": "0.010850",
-            "ga": "0.010850", "na": "0.010850", "da": "0.010850",
-            "ra": "0.010850", "ah": "0.010850",
+            "ga": "0.010850", "da": "0.010850", "ah": "0.010850",
+            "na_subject": "0.010850", "na_multigrade": "0.010850", "na_vice_principal": "0.010850",
+            "ra_gifted": "0.010850", "ra_invention": "0.010850",
             "student_teacher": "0.032550",
             "youth": "0.005477",
             "hospital": "0.008680",
@@ -53,6 +54,9 @@ class ProfessionalActivityTests(TestCase):
             "competition_gold": "0.500000",
             "competition_silver": "0.375000",
             "competition_bronze": "0.250000",
+            "competition_science_gold": "0.500000",
+            "competition_science_silver": "0.375000",
+            "competition_science_bronze": "0.250000",
             "certificate_1": "0.300000",
             "certificate_2": "0.200000",
             "certificate_3": "0.100000",
@@ -61,16 +65,21 @@ class ProfessionalActivityTests(TestCase):
         }
         choices = ITEM_BY_CODE[ITEM_CODE]["fields"]["variant"]["choices"]
         self.assertEqual(set(expected), {code for code, _ in choices})
+        recognized_years = {
+            "ga": 2011, "na_subject": 2011, "hospital": 2007,
+            "special_school": 2007, "special_class": 2007, "integrated_class": 2007,
+        }
         for variant, score in expected.items():
             with self.subTest(variant=variant):
+                year = recognized_years.get(variant, 2025)
                 record = self.record(
-                    variant, "2", start_date=date(2025, 1, 1), end_date=date(2025, 2, 1)
+                    variant, "2", start_date=date(year, 1, 1), end_date=date(year, 2, 1)
                 )
                 self.assertEqual(calculate_record_score(record), Decimal(score))
                 migration = importlib.import_module(
                     "calc.migrations.0011_recalculate_professional_activity_scores"
                 )
-                if variant not in {"ga", "na", "da", "ra", "ah"}:
+                if not variant.startswith(("na_", "ra_", "competition_science_")) and variant not in {"ga", "da", "ah"}:
                     self.assertEqual(migration.record_score(record), Decimal(score))
 
     def test_existing_item_and_total_caps_are_preserved(self):
@@ -102,7 +111,7 @@ class ProfessionalActivityTests(TestCase):
 
         response = self.client.post(
             reverse("calc:edit_score_record", args=[ITEM_CODE, record.pk]),
-            {"variant": "school_power", "value": "3"},
+            {"variant": "school_power", "value": "3", "event_date": "2024-02-29"},
         )
         self.assertRedirects(response, url)
         record.refresh_from_db()

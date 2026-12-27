@@ -89,7 +89,7 @@ class UlsanCatalogTests(SimpleTestCase):
     def test_printed_rates_equal_calculated_rates(self):
         """Every period rate shown on screen is what one month and one day score."""
         cases = [
-            ("ulsan_island_remote", 0, [("grade_ga", 1990), ("grade_na", 1990), ("grade_da", 2020), ("grade_ra", 1990), ("soho_new", 2022), ("hansen", 2008)]),
+            ("ulsan_island_remote", 0, [("grade_ga", 1990), ("grade_na", 1990), ("grade_da", 2020), ("grade_ra", 1990), ("soho_new", 2022), ("hansen_school", 2008), ("hansen_class", 2008)]),
             ("ulsan_special_condition", 0, [("rural", 2005), ("grade_ga", 2006), ("grade_na", 2015), ("grade_na", 2016)]),
             ("ulsan_special_education", 0, [("special_school", 2006), ("special_class", 2006), ("integrated_class", 2019)]),
             ("ulsan_dispatch", 0, [("", 2019), ("", 2020)]),
@@ -118,6 +118,21 @@ class UlsanCalculationTests(SimpleTestCase):
         self.assertEqual({code: summary["items"][code] for code in EXPECTED},
                          {code: Decimal(value) for code, value in EXPECTED.items()})
         self.assertEqual(summary["total"], sum(Decimal(value) for value in EXPECTED.values()))
+
+    def test_hansen_school_and_class_start_on_different_dates(self):
+        # 처리요령 5·26쪽: 학교는 1967.3.1., 학급은 1972.3.1.부터 2008.12.31.까지
+        code = "ulsan_island_remote"
+        year_1970 = (date(1970, 3, 1), date(1971, 2, 28))
+        self.assertEqual(item_score(code, record(code, "hansen_school", *year_1970)), Decimal("0.252"))
+        self.assertEqual(item_score(code, record(code, "hansen_class", *year_1970)), 0)
+        self.assertEqual(item_score(code, record(code, "hansen_class", date(1971, 3, 1), date(1973, 2, 28))), Decimal("0.252"))
+        self.assertEqual(item_score(code, record(code, "hansen_class", date(2009, 1, 1), date(2009, 12, 31))), 0)
+        saved = record(code, "hansen", *year_1970)
+        self.assertEqual(item_score(code, saved), Decimal("0.252"))
+        marked = mark_selected_records([saved], code, region_code="ulsan")
+        self.assertIn("구분을 다시 선택", marked[0].rule_notice)
+        choices = dict(get_ruleset("ulsan").ITEM_BY_CODE[code]["fields"]["variant"]["choices"])
+        self.assertNotIn("hansen", choices)
 
     def test_career_example_printed_in_the_manual(self):
         # 처리요령 14쪽 예시: 군 의무복무를 포함하여 가경력 20년이면 만점

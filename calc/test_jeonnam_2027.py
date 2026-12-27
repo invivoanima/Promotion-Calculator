@@ -1,6 +1,6 @@
 """Jeonnam 2027 changes, checked against the printed pages of the 2027 manual."""
 import json
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import User
@@ -226,7 +226,7 @@ class Jeonnam2027ManualReviewTests(SimpleTestCase):
         cases = [
             ("career_history", "base_ga"), ("common_research_school", ""), ("common_foreign_institution", ""),
             ("jeonnam_island_remote", "remote_ra"), ("jeonnam_leadership", "leadership_base"),
-            ("jeonnam_designated_research", "superintendent"), ("jeonnam_professional_activity", "ga"),
+            ("jeonnam_designated_research", "superintendent"), ("jeonnam_professional_activity", "da"),
             ("jeonnam_residence", "solo"), (RURAL, "rural_2026_1"),
         ]
         for code, variant in cases:
@@ -270,6 +270,7 @@ class Jeonnam2027ManualReviewTests(SimpleTestCase):
         for code, variant, start, month in [
             ("jeonnam_designated_research", "district", date(2002, 3, 1), "0.0139"),
             ("jeonnam_designated_research", "superintendent", date(1973, 1, 1), "0.0167"),
+            ("jeonnam_leadership", "leadership_supplement", date(2016, 3, 1), "0.003"),
             ("jeonnam_residence", "solo", date(2012, 6, 1), "0.0016"),
             ("jeonnam_residence", "family", date(2012, 6, 1), "0.0025"),
         ]:
@@ -281,12 +282,75 @@ class Jeonnam2027ManualReviewTests(SimpleTestCase):
                 self.assertEqual(item_score(code, [month_long]), Decimal(month))
                 self.assertIn("인정 기간이 아니어서", notice(early))
 
+    def test_professional_activity_periods(self):
+        # Manual pages 40 and 41: a year outside the period scores nothing, a year across it scores the inside part.
+        code = "jeonnam_professional_activity"
+        cases = [
+            ("ga", (2000, 3), (2002, 3)), ("na_subject", (2007, 1), (2009, 1)), ("na_multigrade", (2007, 1), (2009, 1)),
+            ("na_vice_principal", (2010, 6), (2012, 6)), ("da", (2007, 1), (2009, 1)), ("ra_gifted", (2003, 3), (2005, 3)),
+            ("ra_invention", (2007, 1), (2009, 1)), ("ah", (2007, 1), (2009, 1)), ("student_teacher", (2003, 3), (2005, 3)),
+            ("youth", (2003, 3), (2005, 3)), ("leadership_extra", (2014, 3), (2016, 3)),
+            ("na", (2007, 1), (2009, 1)), ("ra", (2003, 3), (2005, 3)), ("regular", (2000, 3), (2002, 3)),
+        ]
+        for variant, before, first in cases:
+            with self.subTest(variant=variant, edge="start"):
+                start = date(*first, 1)
+                early = record(code, variant, date(*before, 1), date(*before, 28))
+                exact = record(code, variant, start, start.replace(day=28))
+                crossing = record(code, variant, date(*before, 1), start.replace(day=28))
+                self.assertEqual(item_score(code, [early]), 0)
+                self.assertGreater(item_score(code, [exact]), 0)
+                self.assertEqual(item_score(code, [crossing]), item_score(code, [exact]))
+                self.assertIn("이전 기간은 인정 기간이 아니어서", notice(early))
+        for variant, last in [
+            ("ga", date(2012, 5, 31)), ("na_subject", date(2012, 2, 29)), ("hospital", date(2008, 12, 31)),
+            ("special_school", date(2008, 2, 29)), ("special_class", date(2008, 2, 29)), ("integrated_class", date(2008, 2, 29)),
+        ]:
+            with self.subTest(variant=variant, edge="end"):
+                exact = record(code, variant, last.replace(day=1), last)
+                crossing = record(code, variant, last.replace(day=1), date(2015, 2, 28))
+                late = record(code, variant, date(2014, 3, 1), date(2015, 2, 28))
+                self.assertGreater(item_score(code, [exact]), 0)
+                self.assertEqual(notice(exact), "")
+                self.assertEqual(item_score(code, [crossing]), item_score(code, [exact]))
+                self.assertEqual(item_score(code, [late]), 0)
+                self.assertIn("이후 기간은 인정 기간이 아니어서", notice(late))
+
+    def test_professional_achievement_dates(self):
+        # Manual pages 40 and 41.
+        code = "jeonnam_professional_activity"
+        for variant, first, last in [
+            ("class_award", date(2009, 1, 1), date(2011, 12, 31)),
+            ("it_certificate", date(1998, 1, 1), date(2013, 12, 31)),
+            ("competition_gold", date(2005, 3, 1), date(2027, 2, 28)),
+            ("competition_science_gold", date(2009, 1, 1), date(2027, 2, 28)),
+            ("school_power", date(2014, 7, 1), date(2027, 2, 28)),
+        ]:
+            for day, counted in [(first - timedelta(1), False), (first, True), (last, True), (last + timedelta(1), False)]:
+                with self.subTest(variant=variant, day=day):
+                    saved = record(code, variant, event=day)
+                    self.assertEqual(item_score(code, [saved]) > 0, counted)
+                    self.assertEqual(notice(saved) == "", counted)
+            undated = record(code, variant)
+            self.assertGreater(item_score(code, [undated]), 0)
+            self.assertIn("실적일을 입력해주세요", notice(undated))
+            form = ScoreRecordInputForm(get_ruleset("jeonnam").ITEM_BY_CODE[code], data={"variant": variant})
+            self.assertIn("event_date", form.errors)
+
+    def test_split_groups_share_one_cap_and_old_records_ask_for_a_choice(self):
+        code = "jeonnam_professional_activity"
+        saved = [record(code, "na_multigrade", date(2013, 3, 1), date(2017, 2, 28)), record(code, "na", date(2018, 3, 1), date(2022, 2, 28))]
+        self.assertEqual(item_score(code, saved), Decimal("0.5"))
+        for variant in ("na", "ra"):
+            self.assertIn("구분을 다시 선택", notice(record(code, variant, *YEAR_2026)))
+            self.assertNotIn(variant, dict(get_ruleset("jeonnam").ITEM_BY_CODE[code]["fields"]["variant"]["choices"]))
+
     def test_class_award_and_it_certificate_count_once_each(self):
         # Manual pages 12 and 40.
         code = "jeonnam_professional_activity"
         for variant in ("class_award", "it_certificate"):
             with self.subTest(variant=variant):
-                saved = [record(code, variant), record(code, variant)]
+                saved = [record(code, variant, event=date(2010, 5, 1)), record(code, variant, event=date(2011, 5, 1))]
                 self.assertEqual(item_score(code, saved), Decimal("0.25"))
                 saved = mark_selected_records(saved, code, region_code="jeonnam")
                 self.assertEqual(saved[0].rule_notice, "")

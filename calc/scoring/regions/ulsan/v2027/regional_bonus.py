@@ -9,6 +9,8 @@ from .precision import ZERO, rounded
 
 ISLAND_START = date(1967, 4, 1)
 NEW_TRANSFER_START = date(2021, 3, 1)
+HANSEN_END = date(2008, 12, 31)
+HANSEN_RATES = ("0.021", "0.0007")
 
 PERIOD_WINDOWS = {
     "ulsan_island_remote": {
@@ -17,7 +19,11 @@ PERIOD_WINDOWS = {
         "grade_da": [(ISLAND_START, ASSESSMENT_DATE, ("0.025", "0.00083"))],
         "grade_ra": [(ISLAND_START, ASSESSMENT_DATE, ("0.017", "0.00057"))],
         "soho_new": [(NEW_TRANSFER_START, ASSESSMENT_DATE, ("0.019", "0.00063"))],
-        "hansen": [(date(1967, 3, 1), date(2008, 12, 31), ("0.021", "0.0007"))],
+        "hansen_school": [(date(1967, 3, 1), HANSEN_END, HANSEN_RATES)],
+        # 5쪽 총괄표는 1972.1.1., 26쪽 본문은 1972.3.1. 26쪽 본문을 따름
+        "hansen_class": [(date(1972, 3, 1), HANSEN_END, HANSEN_RATES)],
+        # 학교와 학급을 나누기 전에 저장한 기록
+        "hansen": [(date(1967, 3, 1), HANSEN_END, HANSEN_RATES)],
     },
     "ulsan_special_condition": {
         "rural": [(date(1995, 3, 1), date(2006, 2, 28), ("0.015", "0.0005"))],
@@ -178,7 +184,11 @@ def record_notice(record, records):
     windows = _windows(record)
     if not windows:
         return "구분을 확인할 수 없어 점수에 반영하지 않습니다. 수정에서 구분을 다시 선택해주세요."
-    return period_notice(record, windows[0][0], windows[-1][1])
+    message = period_notice(record, windows[0][0], windows[-1][1])
+    if code == "ulsan_island_remote" and _variant(record) == "hansen":
+        split = "학교와 학급의 인정 시작일이 달라 구분을 나누었습니다. 수정에서 학교와 학급 중 해당하는 구분을 다시 선택해주세요."
+        return f"{split} {message}".strip()
+    return message
 
 
 def validate_input(item, cleaned):

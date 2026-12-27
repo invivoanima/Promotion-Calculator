@@ -41,20 +41,29 @@ def record_year(record):
         return 0
 
 
-def period_notice(record, start=None):
+def _label(day):
+    return f"{day.year}.{day.month}.{day.day}."
+
+
+def period_notice(record, start=None, end=None):
     """Explain which part of a saved period is outside the recognized dates."""
     messages = []
     if start and record.start_date and record.start_date < start:
-        messages.append(f"{start.year}.{start.month}.{start.day}. 이전 기간은 인정 기간이 아니어서 점수에 반영하지 않습니다.")
-    if is_after_assessment(record.end_date):
+        messages.append(f"{_label(start)} 이전 기간은 인정 기간이 아니어서 점수에 반영하지 않습니다.")
+    if end and end < ASSESSMENT_DATE:
+        if record.end_date and record.end_date > end:
+            messages.append(f"{_label(end)} 이후 기간은 인정 기간이 아니어서 점수에 반영하지 않습니다.")
+    elif is_after_assessment(record.end_date):
         messages.append("평정 기준일(2027.2.28.) 이후 기간은 이번 평정 점수에 반영하지 않습니다.")
     return " ".join(messages)
 
 
-def event_notice(record, start=None):
+def event_notice(record, start=None, end=None):
     """Explain why a dated achievement is outside the recognized dates."""
     if is_after_assessment(record.event_date):
         return "평정 기준일(2027.2.28.) 이후 실적이라서 이번 평정 점수에 반영하지 않습니다."
     if start and record.event_date and record.event_date < start:
-        return f"{start.year}.{start.month}.{start.day}. 이전 실적은 인정 기간이 아니어서 점수에 반영하지 않습니다."
+        return f"{_label(start)} 이전 실적은 인정 기간이 아니어서 점수에 반영하지 않습니다."
+    if end and record.event_date and record.event_date > end:
+        return f"{_label(end)} 이후 실적은 인정 기간이 아니어서 점수에 반영하지 않습니다."
     return ""

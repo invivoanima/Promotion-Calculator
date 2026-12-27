@@ -120,6 +120,25 @@ class AllRegionCalculationTests(SimpleTestCase):
                        record_for(region, "training_research", variant="score_1")]
             self.assertEqual(calculate_item_score_from_records("training_research", degrees, region_code=region), Decimal("1.5"))
 
+    def test_gyeongnam_award_years_follow_the_local_manual(self):
+        # 2026 Gyeongnam manual p. 4: ~2015.12.31. / 2016.1.1.~2017.2.28. / 2017.3.1.~
+        for days, expected in [
+            (("2014-05-01", "2015-02-01"), "3"), (("2015-02-01", "2015-05-01"), "1.5"),
+            (("2015-12-31", "2016-01-01"), "3"), (("2016-02-01", "2016-05-01"), "1.5"),
+            (("2016-01-01", "2017-02-28"), "1.5"), (("2017-02-28", "2017-03-01"), "3"),
+            (("2018-02-28", "2018-03-01"), "3"), (("2018-03-01", "2019-02-28"), "1.5"),
+        ]:
+            with self.subTest(days=days):
+                records = [record_for("gyeongnam", "training_research", event_date=day, variant="research_1_5") for day in days]
+                self.assertEqual(calculate_item_score_from_records("training_research", records, region_code="gyeongnam"), Decimal(expected))
+
+    def test_missing_work_score_guidance_uses_85_only_for_earlier_scores(self):
+        for region in ("seoul", "busan", "daegu", "ulsan", "gangwon", "jeonbuk", "jeju"):
+            with self.subTest(region=region):
+                text = " ".join(get_ruleset(region).ITEM_BY_CODE["work_performance"]["manual_checks"])
+                self.assertIn("그 이전 평정점도 없으면 이전 점수를 85점으로", text)
+                self.assertNotIn("앞이나 뒤의 점수가 없으면", text)
+
     def test_weighted_result_can_prefer_fourth_highest_raw_score(self):
         for region in OTHER_REGIONS:
             records = [record_for(region, "work_performance", year=year, value=value)
