@@ -40,7 +40,7 @@
 
 ## 로컬 실행
 
-Python 3.11 이상을 권장합니다.
+Python 3.14를 권장합니다.
 
 ```powershell
 py -m venv .venv

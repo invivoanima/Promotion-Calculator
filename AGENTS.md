@@ -2,7 +2,7 @@
 
 초등교사의 교감 승진 예상 점수를 계산하고 기록을 보관하는 앱이다.
 
-- Django 5.2, SQLite.
+- Django 6.1, SQLite.
 - 먼저 읽을 문서: `README.md`, `docs/architecture/regional-scoring.md`, `docs/reviews/`.
 - 계산 규칙은 지역·연도별 독립 모듈에 둔다. 다른 지역 규칙을 상속하거나 기본값으로 쓰지 않는다.
 - 규정을 바꿀 때는 근거 자료와 검증 상태를 함께 남긴다. 확인하지 못한 규정을 확정된 것으로 표시하지 않는다.
